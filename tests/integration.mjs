@@ -50,6 +50,12 @@ try{
  url='http://127.0.0.1:'+port
  first=await page(await until(async()=>(await(await fetch(url+'/json/list')).json()).find(t=>t.url===start)))
  const second=await page(await(await fetch(url+'/json/new?'+encodeURIComponent(start),{method:'PUT'})).json())
+ const clean=await first.run(`(()=>{
+  const v=pptVector(),label=$('labels').children[16].getBBox()
+  const gap=Math.min(...geometry(0).sample.filter(p=>p.x>=label.x-34&&p.x<=label.x+label.width).map(p=>p.y-label.y-label.height))
+  return [!v.includes('Plateau'),!$('titleVisible').checked,notes.value.includes('Sample A'),gap>5]
+ })()`)
+ assert.deepEqual(clean,[true,true,true,true])
  const context=await first.run('TwoFig.ai.describe()')
  assert.equal(context.rev,await second.run('stateStore.rev'))
  const common={figure:context.figure,ifRev:context.rev,mode:'apply',ops:[{op:'text.set',id:'title',text:'测试'}, {op:'series.style',id:'demo-0',color:'#009944'}]}
@@ -70,7 +76,7 @@ try{
  assert.equal(await writer.run('stack.length'),1)
  assert.equal((await call(writer,{...request(win),ops:common.ops.slice(0,1)})).error,'REQUEST_ID_REUSED')
  await writer.run("$('undo').click();stateStore.drain()")
- assert.equal(await writer.run('data[14].t'),'Response over time')
+ assert.equal(await writer.run('data[14].t'),'')
  await writer.run("$('redo').click();stateStore.drain()")
  await writer.send('Page.reload');await wait(500);await writer.ready()
  assert.equal(await writer.run('data[14].t'),'测试')

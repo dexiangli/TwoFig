@@ -211,7 +211,7 @@ for(let i=0;i<=5;i++){
 }
 label('横轴标题','Time (s)',448,447,40)
 label('纵轴标题','Response (a.u.)',48,201,40,'#000000',-90)
-label('图标题','Response over time',448,47,32)
+label('图标题','',448,47,32)
 let values,sourceRevision=0,workRevision=0
 function replaceSource(rows){
  if(!Array.isArray(rows)||!rows.length||!rows.every(row=>Array.isArray(row)&&row.length===2&&row.every(Number.isFinite)))throw Error('数据格式无效')
@@ -221,6 +221,7 @@ function replaceSource(rows){
 replaceSource(Array.from({length:101},(_,i)=>colors.map((_,j)=>.09+.05*j+(.76-.24*j)*(1-Math.exp(-i/(24+j*7)))+.017*Math.sin(i*.25+j))))
 colors.forEach((c,j)=>{path('',c,4.7);$('lines').lastChild.dataset.line=j;path('',c,4.7);label('图例','Sample '+(j?'B':'A'),265+j*201,80,32)})
 label('自由标注','Plateau',642,225,32)
+initial.at(-1).demoHint=true
 const demoLabels=structuredClone(initial),demoRows=values
 let source=null,series=[{x:-1},{x:-1}],slots=2,legendStart=15
 const curve=j=>data[legendStart+j]
@@ -265,11 +266,11 @@ function drawLabels(labels,data,series,sel,isHidden){
  data.forEach((a,i)=>{
  let e=document.createElementNS(ns,'text')
  for(let [k,v] of Object.entries({x:a.x,y:a.y,fill:a.c,'font-size':a.s,'font-weight':a.b?700:400,'text-anchor':i<12&&i%2?'end':'middle','dominant-baseline':'central',transform:'rotate('+a.r+' '+a.x+' '+a.y+')'}))e.setAttribute(k,v)
- e.dataset.i=i;if(i>=legendStart&&i<legendStart+series.length)e.dataset.legend='1';e.textContent=a.t;if((i>=legendStart&&i<legendStart+series.length)?isHidden(i-legendStart)||data.work?.hideLegend:a.hidden||(i===14&&data.work?.hideTitle))e.setAttribute('display','none');if(sel===i)e.classList.add('selected');labels.append(e)
+ e.dataset.i=i;if(i>=legendStart&&i<legendStart+series.length)e.dataset.legend='1';e.textContent=a.t;if((i>=legendStart&&i<legendStart+series.length)?isHidden(i-legendStart)||data.work?.hideLegend:a.hidden||(i===14&&data.work?.hideTitle!==false)||(a.demoHint&&a.t===a.orig))e.setAttribute('display','none');if(sel===i)e.classList.add('selected');labels.append(e)
  })
 }
 function paint(labelsOnly=false){
- if(labelsOnly&&source)labelsOnly=false
+ if(labelsOnly&&(source||!data.work?.hideLegend))labelsOnly=false
  if(labelsOnly&&data.work&&(data.work.axis0||data.work.axis1))labelsOnly=false
  drawLabels($('labels'),data,series,sel,isHidden)
  let a=data[sel];$('fields').disabled=!a;$('kind').textContent=a?.kind||'未选中';$('name').textContent=a?.t||'点击图中的文字'
@@ -437,7 +438,10 @@ async function activate(f,plan,boot){
   $('status').textContent='项目切换失败，请检查存储或其他页面的修改';return false
  }
  soloIndex=null;clearPoint();closePanel();raw=onlyOut=false;setMode(false);key=next;book=updated;stateStore.attach(recordState);installPlan(plan,f);lockMissing(false)
- figTitle=title||'响应曲线';notes.value=note;$('noteState').textContent=''
+ figTitle=title||'响应曲线'
+ const autoNote=seen.get(next+'.note')===null
+ notes.value=autoNote?figureDescription(nextData,series.length):note
+ $('noteState').textContent=autoNote?'自动说明':''
  data=nextData;workRevision++;pointNotes=nextPoints;$('pointNote').disabled=badRecords.has(next+'.points')
  sel=-1;stack=[];future=[];showTitle();paint()
  $('status').textContent='当前图 · '+figTitle+($('pointNote').disabled?' · 单点备注异常，已停用备注编辑':'');return true
@@ -529,6 +533,7 @@ $('ratio').onclick=()=>{
 }
 function paintLines(){
  renderWork()
+ if($('noteState').textContent==='自动说明')notes.value=figureDescription(data,series.length)
  $('textPanel').hidden=sel<0
  $('axisPanel').hidden=sel>=0
  $('lineCount').textContent=series.length
@@ -536,7 +541,7 @@ function paintLines(){
   const v=axis(i>>1)[i%2];$(id).textContent=fmt(v);$(id).title=String(v)
  }
  $('legendVisible').checked=!data.work?.hideLegend
- $('titleVisible').checked=!data.work?.hideTitle
+ $('titleVisible').checked=data.work?.hideTitle===false
  listCurves()
 }
 let linePage=0,lastSolo=null,lineKey
@@ -611,15 +616,26 @@ caption.onkeydown=e=>{
 
 $('rename').onclick=rename
 showTitle()
+function figureDescription(items,count){
+ const title=items[14].t,x=items[12].t,y=items[13].t
+ if(!source&&!title)return '合成示例。比较 '+items[15].t+' 和 '+items[16].t+' 在不同时间的响应变化。'
+ return title+'\n横轴：'+x+'　纵轴：'+y+'\n'+count+' 条曲线'
+}
 function saveNote(){
  $('noteState').textContent=storeField('note',notes.value)?(shared?'正在保存…':'已保存到本浏览器'):'未能保存'
 }
 notes.oninput=()=>{saveNote();if($('search').value)drawTree()}
 $('saveFigureNote').onclick=saveNote
+function displayPosition(i){
+ const a=data[i],el=$('labels').children[i]
+ if(i>=legendStart&&i<legendStart+series.length&&el)return {x:+el.getAttribute('x'),y:+el.getAttribute('y')}
+ return {x:a.x,y:a.y}
+}
 function moveStart(e){
  if(e.button!==0||moving)return
  if(e.target===grip)e.preventDefault()
- moving={id:e.pointerId,x:e.clientX,y:e.clientY,a:data[sel].x,b:data[sel].y}
+ const pt=displayPosition(sel)
+ moving={id:e.pointerId,x:e.clientX,y:e.clientY,a:pt.x,b:pt.y}
  e.target.setPointerCapture(e.pointerId)
 }
 function moveInput(e){
@@ -641,11 +657,12 @@ for(const node of [ed,grip]){
 function scale(){return $('paper').getBoundingClientRect().width/800}
 function place(){
  let a=data[sel],k=scale();if(ed.hidden||!a)return
- Object.assign(ed.style,{left:(a.x*k-(sel<12&&sel%2?$('labels').children[sel].getComputedTextLength()/2:0))+'px',top:(a.y+10)*k+'px',font:(a.b?'bold ':'')+a.s*k+'px Arial,Microsoft YaHei,sans-serif',color:a.c,transform:'translate(-50%,-50%) rotate('+a.r+'deg)',textAlign:'center'})
+ const pt=moving?.started?a:displayPosition(sel)
+ Object.assign(ed.style,{left:(pt.x*k-(sel<12&&sel%2?$('labels').children[sel].getComputedTextLength()/2:0))+'px',top:(pt.y+10)*k+'px',font:(a.b?'bold ':'')+a.s*k+'px Arial,Microsoft YaHei,sans-serif',color:a.c,transform:'translate(-50%,-50%) rotate('+a.r+'deg)',textAlign:'center'})
  ed.style.width='1px';ed.style.width=Math.max(42,ed.scrollWidth+10)+'px'
  const box=ed.getBoundingClientRect(),paper=$('paper').getBoundingClientRect()
  grip.hidden=false
- grip.style.left=Math.max(34,Math.min(paper.width-34,a.x*k))+'px'
+ grip.style.left=Math.max(34,Math.min(paper.width-34,pt.x*k))+'px'
  grip.style.top=(box.top-paper.top>31?box.top-paper.top-4:box.bottom-paper.top+30)+'px'
 }
 const stage=$('stage'),paper=$('paper')
@@ -716,7 +733,7 @@ ed.onkeydown=e=>{if(e.isComposing)return;if(['Escape','Enter'].includes(e.key)){
 document.addEventListener('pointerdown',e=>{if(e.target!==ed&&e.target!==grip&&!ed.hidden){finish()}},true)
 function start(e,i){
  if(drag||e.button!==0||!data[i])return
- e.preventDefault();sel=i;drag={x:e.clientX,y:e.clientY,before:structuredClone(data),id:e.pointerId,moved:false}
+ e.preventDefault();sel=i;drag={at:displayPosition(i),x:e.clientX,y:e.clientY,before:structuredClone(data),id:e.pointerId,moved:false}
  $('chart').setPointerCapture(e.pointerId);paint()
 }
 $('chart').onpointerdown=e=>{if(e.target.dataset.i!=null)start(e,+e.target.dataset.i);else if(!graphDown(e)){clearPoint();sel=-1;paint()}}
@@ -724,7 +741,7 @@ $('chart').onpointermove=e=>{
  if(!drag||drag.id!==e.pointerId)return
  let dx=e.clientX-drag.x,dy=e.clientY-drag.y
  if(!drag.moved&&Math.hypot(dx,dy)<4)return
- drag.moved=true;let a=drag.before[sel];data[sel].x=Math.max(8,Math.min(792,a.x+dx/scale()));data[sel].y=Math.max(8,Math.min(472,a.y+dy/scale()));paint(true)
+ drag.moved=true;let a=drag.at;data[sel].x=Math.max(8,Math.min(792,a.x+dx/scale()));data[sel].y=Math.max(8,Math.min(472,a.y+dy/scale()));paint(true)
 }
 $('chart').onpointerup=e=>{if(!drag)return;let d=drag;drag=null;if(d.moved)change(d.before);else edit()}
 $('chart').onpointercancel=()=>{if(drag){data=drag.before;drag=null;paint()}}

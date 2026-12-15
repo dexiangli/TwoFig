@@ -191,6 +191,99 @@ function renderWork(){
  if(boxing)svgNode('rect',{x:136,y:21,width:624,height:360,fill:'transparent',cursor:'crosshair','data-box':1})
  renderSheet();showSelection()
 }
+
+// Mark the occupied cells of the visible paths. This mask never enters the SVG.
+function arrangeKeys(labels,items,initial,series,visible,lines,symbols){
+ if(!visible.length||!labels.children[15]||items.work?.hideLegend)return
+ const free=[],fixed=[]
+ for(const j of visible){
+  const i=15+j,a=items[i],el=labels.children[i]
+  if(!el)return
+  const entry={j,a,el,width:el.getComputedTextLength(),height:a.s*1.16}
+  if(a.x!==initial[i].x||a.y!==initial[i].y)fixed.push(entry)
+  else free.push(entry)
+ }
+ if(!free.length)return
+ const canvas=document.createElement('canvas')
+ canvas.width=208;canvas.height=120
+ const ctx=canvas.getContext('2d',{willReadFrequently:true})
+ ctx.scale(1/3,1/3);ctx.translate(-136,-21)
+ for(const j of visible){
+  const path=lines.children[7+2*j]
+  ctx.lineWidth=(items[15+j].width||4.7)+14
+  if(path.getAttribute('d'))ctx.stroke(new Path2D(path.getAttribute('d')))
+ }
+ for(const dot of symbols.querySelectorAll('g circle')){
+  const r=+dot.getAttribute('r')+6
+  ctx.fillRect(+dot.getAttribute('cx')-r,+dot.getAttribute('cy')-r,2*r,2*r)
+ }
+ for(const {a,width,height} of fixed)ctx.fillRect(a.x-width/2-43,a.y-height/2-5,width+50,height+10)
+ for(let i=14;i<items.length;i++){
+  if(i>=15&&i<15+series.length)continue
+  const el=labels.children[i]
+  if(!el||el.hasAttribute('display'))continue
+  const b=el.getBBox()
+  ctx.fillRect(b.x-6,b.y-6,b.width+12,b.height+12)
+ }
+ const pixels=ctx.getImageData(0,0,208,120).data
+ const sum=new Uint32Array(209*121)
+ for(let y=0;y<120;y++){
+  let row=0
+  for(let x=0;x<208;x++){
+   if(pixels[4*(y*208+x)+3])row++
+   sum[(y+1)*209+x+1]=sum[y*209+x+1]+row
+  }
+ }
+ function occupied(x,y,w,h){
+  const l=Math.floor((x-136)/3),r=Math.ceil((x+w-136)/3)
+  const t=Math.floor((y-21)/3)*209,b=Math.ceil((y+h-21)/3)*209
+  return sum[b+r]-sum[t+r]-sum[b+l]+sum[t+l]
+ }
+ const rows=[]
+ let row
+ for(const item of free){
+  const width=item.width+34
+  if(!row||row.w+20+width>607){
+   row={w:0,h:0,items:[]};rows.push(row)
+  }
+  item.dx=row.w+(row.w?20:0)+34+item.width/2
+  row.w=item.dx+item.width/2;row.h=Math.max(row.h,item.height);row.items.push(item)
+ }
+ const width=Math.max(...rows.map(r=>r.w)),height=rows.reduce((v,r)=>v+r.h,0)
+ let best=Infinity,at
+ if(width<=608&&height<=344){
+  const test=(x,y)=>{
+   const score=occupied(x,y,width,height)
+   if(score<best){best=score;at={x,y}}
+  }
+  const right=752-width,bottom=373-height
+  for(const y of [30,bottom])for(const x of [448-width/2,145,right]){
+   if(y+height<=374&&x+width<=753)test(x,y)
+  }
+  for(let y=29;best&&y<=bottom;y+=7)for(let x=144;best&&x<=right;x+=9)test(x,y)
+ }
+ // Dense plots get a narrow legend above the frame rather than covering data.
+ let scale=1
+ if(best&&rows.length===1&&width<=700){
+  scale=Math.min(1,23/height,598/width)
+  at={x:448-width*scale/2,y:5-height*scale/2}
+ }
+ if(!at)return
+ let top=at.y
+ for(const row of rows){
+  for(const {a,el,j,dx,width:w} of row.items){
+   const x=at.x+(dx+(width-row.w)/2)*scale,y=top+row.h*scale/2
+   el.setAttribute('x',x);el.setAttribute('y',y)
+   el.setAttribute('transform','rotate('+a.r+' '+x+' '+y+')')
+   el.setAttribute('font-size',a.s*scale)
+   const left=x-(w/2+34)*scale
+   lines.children[8+2*j].setAttribute('d','M'+left+' '+y+'h'+21*scale)
+   const dot=symbols.querySelector('[data-key="'+j+'"]')
+   if(dot){dot.setAttribute('cx',left+10.5*scale);dot.setAttribute('cy',y);dot.setAttribute('r',(a.radius||10)*scale)}
+  }
+  top+=row.h*scale
+ }
+}
 function drawPlot($,data,initial,series,colors,source,axis,geometry,isHidden,interactive){
  $('symbols').replaceChildren()
  const curve=j=>data[legendStart+j]
@@ -214,6 +307,7 @@ function drawPlot($,data,initial,series,colors,source,axis,geometry,isHidden,int
  }
  // Ticks extend outside the plot; only the actual curves and markers are clipped.
  $('symbols').removeAttribute('clip-path')
+ const visible=[]
  const markers=svgNode('g',{'clip-path':'url(#plotClip)'},$('symbols'))
  for(let j=0;j<series.length;j++){
   const a=curve(j),color=a.lineColor||colors[j],line=$('lines').querySelector('[data-line="'+j+'"]')
@@ -237,8 +331,9 @@ function drawPlot($,data,initial,series,colors,source,axis,geometry,isHidden,int
    p.setAttribute('stroke-dasharray',a.mode==='dash'?'9 6':'none')
   }
   if(!isHidden(j)){
+   visible.push(j)
    if(!data.work?.hideLegend&&(a.mode==='points'||a.dots)){
-    for(const offset of [10.5])svgNode('circle',{cx:left+offset,cy:a.y,r:a.radius||10,fill:color},$('symbols'))
+    for(const offset of [10.5])svgNode('circle',{'data-key':j,cx:left+offset,cy:a.y,r:a.radius||10,fill:color},$('symbols'))
    }
    line.nextElementSibling.setAttribute('opacity',a.mode==='points'?0:1)
    if(!interactive)continue
@@ -251,6 +346,7 @@ function drawPlot($,data,initial,series,colors,source,axis,geometry,isHidden,int
    }
   }
  }
+ arrangeKeys($('labels'),data,initial,series,visible,$('lines'),$('symbols'))
 }
 let selectedIds=new Set(),filtered=null,windowStart=-1,windowEnd=-1,frame=0
 const sheet=$('sheet'),rowHeight=26
@@ -597,11 +693,13 @@ chart.addEventListener('pointerleave',()=>{$('cursorInfo').textContent=''})
     }
    })
    layoutLegend(data,series.length)
+   for(let j=0;j<series.length;j++){const i=15+j;data[i].x=initial[i].x;data[i].y=initial[i].y}
+   delete w.hideTitle
    sel=-1
   })
  }
  for(const [id,field] of [['legendVisible','hideLegend'],['titleVisible','hideTitle']]){
-  $(id).onchange=()=>commit(w=>{if($(id).checked)delete w[field];else w[field]=true;sel=-1})
+  $(id).onchange=()=>commit(w=>{if(field==='hideTitle'){w.hideTitle=!$(id).checked;if(!w.hideTitle&&!data[14].t)data[14].t=figTitle}else if($(id).checked)delete w[field];else w[field]=true;sel=-1})
  }
  const dlg=$('publish'),page=$('pubPage'),status=$('pubStatus'),list=$('pubList'),sourceList=$('pubSource')
  const fields={pubName:'name',pubNote:'note',pubWidth:'width',pubCols:'cols',pubGX:'gx',pubGY:'gy',pubNumber:'number'}
