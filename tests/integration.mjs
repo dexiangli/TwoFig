@@ -11,9 +11,12 @@ import {setTimeout as wait} from 'node:timers/promises'
 const browser=process.env.TWOFIG_TEST_BROWSER||'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
 const root=await fs.mkdtemp(join(tmpdir(),'tf-qa-')),link=join(root,'link')
 await fs.mkdir(link)
-const start=new URL('../index.html',import.meta.url).href
+const service=process.argv.includes('--shared')&&spawn(process.execPath,[fileURLToPath(new URL('../serve.mjs',import.meta.url))],{
+ windowsHide:true,stdio:['ignore','ignore','inherit','ipc'],env:{...process.env,TWOFIG_PORT:'0',TWOFIG_DATA:join(root,'data')}
+})
+const start=service?await new Promise((resolve,reject)=>{service.once('message',resolve);service.once('exit',()=>reject(Error('server startup')))}):new URL('../index.html',import.meta.url).href
 const cli=fileURLToPath(new URL('../twofig.mjs',import.meta.url))
-const processEdge=spawn(browser,['--headless=new','--no-first-run','--disable-gpu','--remote-debugging-port=0','--user-data-dir='+root,start],{windowsHide:true,stdio:'ignore'})
+const processEdge=spawn(browser,['--headless=new','--window-size=1300,850','--no-first-run','--disable-gpu','--remote-debugging-port=0','--user-data-dir='+root,start],{windowsHide:true,stdio:'ignore'})
 let url,first
 async function until(fn){
  for(let i=0;i<150;i++){const v=await fn();if(v)return v;await wait(80)}
@@ -55,9 +58,10 @@ try{
  assert.equal((await call(first,request(0))).error,'WRITE_DISABLED')
  for(const p of [first,second])await p.run("$('allowWrite').checked=true")
  assert.equal((await call(first,{...request(0),ops:[...common.ops,{op:'bad'}]})).error,'INVALID_OP')
- await first.run("globalThis.originalPut=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(...args){const r=originalPut.apply(this,args);this.transaction.abort();return r}")
+ if(service)await first.run("globalThis.realFetch=fetch;globalThis.fetch=(p,o)=>p==='/commit'?Promise.reject(Error()):realFetch(p,o)")
+ else await first.run("globalThis.originalPut=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(...args){const r=originalPut.apply(this,args);this.transaction.abort();return r}")
  assert.equal((await call(first,request(0))).error,'STORAGE_FAILURE')
- await first.run('IDBObjectStore.prototype.put=originalPut')
+ await first.run('if(shared)globalThis.fetch=realFetch;else IDBObjectStore.prototype.put=originalPut')
  assert.equal(await first.run('stateStore.rev'),context.rev)
  const race=await Promise.all([call(first,request(0)),call(second,request(1))])
  const win=race.findIndex(v=>v.ok)
@@ -118,7 +122,28 @@ try{
  assert.deepEqual(summary,[true,1,1,2,'STALE_REVISION',3])
  console.log('PASS import, exclusion, durable manual undo, stale AI rejection')
  console.log('PASS CLI describe, MCP handshake/list/apply, disconnect (simulated folder handles)')
+ const ui=await writer.run(`(async()=>{
+  const before=pptVector()
+  for(const b of document.querySelectorAll('#themes button')){b.click();if(before!==pptVector())throw Error('theme changed SVG')}
+  $('leftTab').click();$('rightTab').click()
+  const folded=main.classList.contains('wide')&&main.classList.contains('noSide')
+  $('leftTab').click();$('rightTab').click()
+  const r=stage.getBoundingClientRect()
+  stage.dispatchEvent(new WheelEvent('wheel',{clientX:r.left+100,clientY:r.top+100,deltaY:-100}))
+  const enlarged=zoom>1
+  $('fit').click()
+  return [folded,enlarged,zoom,panX,panY]
+ })()`)
+ assert.deepEqual(ui,[true,true,1,0,0])
+ const many=await writer.run("(async()=>{const line=Array.from({length:17},(_,i)=>i);openMapping(new TextEncoder().encode([line.map(i=>'Long curve '+i),line,line.map(i=>i+1)].join('\\n')).buffer,'many.csv');$('selectAll').click();$('bindings').children[0].querySelector('input').checked=false;await $('confirmMap').onclick();return [series.length,$('visibility').childElementCount,$('linePage').textContent,$('mapError').textContent]})()")
+ assert.deepEqual(many,[16,8,'1/4',''])
+ assert.deepEqual(await writer.run("singleLine(14);[$('linePage').textContent,document.querySelectorAll('#visibility button.active').length]"),['4/4',1])
+ await writer.run("singleLine(14);notes.value='shared note';saveNote();stateStore.drain()")
+ await second.send('Page.reload');await wait(550);await second.ready()
+ assert.deepEqual(await second.run("[series.length,notes.value,document.documentElement.dataset.theme]"),[16,'shared note','compact'])
+ console.log('PASS themes, SVG identity, panel toggles, zoom, curve paging, shared notes')
 }finally{
+ if(service)service.kill()
  if(first)await first.send('Browser.close').catch(()=>{})
  else processEdge.kill()
  await wait(850)

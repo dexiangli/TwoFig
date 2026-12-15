@@ -11,6 +11,7 @@ function database(){
  return dbPromise
 }
 async function bytesFor(hash,bytes){
+ if(shared)return shared.api('source/'+hash,bytes,true)
  const db=await database()
  return new Promise((resolve,reject)=>{
   const tx=db.transaction('bytes',bytes?'readwrite':'readonly'),store=tx.objectStore('bytes')
@@ -226,6 +227,7 @@ $('confirmMap').onclick=async()=>{
  mapping.inert=true
  try{
   finish()
+  if(shared)await shared.drain()
   if(!flush()||badRecords.has(baseKey+'.book'))throw Error('请先解决当前项目的存储问题')
   const bindings=[...$('bindings').querySelectorAll('input:checked')].map(el=>({id:'series-'+el.value,y:el.value,x:el.parentElement.nextElementSibling.value}))
   if(!bindings.length)throw Error('请至少勾选一列 Y')

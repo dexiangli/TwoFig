@@ -22,6 +22,7 @@ const stateStore=(()=>{
  }
  if(channel)channel.onmessage=e=>{if(e.data?.key===active?.key&&e.data.rev!==active.rev){stale=true;signal()}}
  async function transact(k,fn){
+  if(shared)return shared.transact(k,fn)
   const d=await db()
   return new Promise((resolve,reject)=>{
    const tx=d.transaction('figures','readwrite',{durability:'strict'}),s=tx.objectStore('figures')
@@ -80,7 +81,7 @@ const stateStore=(()=>{
   }).finally(()=>{pending--})
   return queued
  }
- async function drain(){await queued;return !failed&&!pending&&!writing}
+ async function drain(){await queued;if(shared)await shared.drain();return !failed&&!pending&&!writing}
  function replay(record,id,hash){
   const hit=record.receipts.find(r=>r.id===id)
   if(hit)return hit.hash===hash?{...hit.reply,replayed:true}:{ok:false,error:'REQUEST_ID_REUSED',changed:0}
@@ -116,7 +117,7 @@ const stateStore=(()=>{
     announce();paint();notify('AI 已保存 '+c.count+' 项操作 · 可一次撤销')
    }
    return result.reply
-  }catch(e){return fail('STORAGE_FAILURE')}
+  }catch(e){return fail(e.message==='STALE_REVISION'?e.message:'STORAGE_FAILURE')}
   finally{writing=false;root.inert=false}
  }
  $('txRetry').onclick=()=>{if(failed){const v=failed.edits;failed=null;signal();saveManual(v)}}
