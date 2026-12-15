@@ -313,7 +313,7 @@ function renderSheet(){
  if(!!filtered!==onlyOut)sheet.scrollTop=0
  filtered=onlyOut?excludedRows():null
  drawRows(true)
- $('counts').textContent=(source?values.length+' 行':'合成示例')+(raw?' · 原始只读':' · 双击编辑')
+ $('counts').textContent=values.length.toLocaleString()+' 行 × '+(slots+1)+' 列'+(raw?' · 只读':'')
  $('excluded').textContent='已排除 '+n
  $('excluded').classList.toggle('active',onlyOut);$('restoreAll').hidden=!onlyOut||!n
  $('raw').textContent=raw?'返回工作表':'原始快照'
@@ -534,7 +534,7 @@ function graphDown(e){
  return true
 }
 function setMode(on){
- moveY=false;$('moveY').classList.remove('active');boxing=on;rectDrag=null;$('box').classList.toggle('active',on);$('box').textContent=on?'取消框选':'框选'
+ moveY=false;$('moveY').classList.remove('active');boxing=on;rectDrag=null;$('box').classList.toggle('active',on);$('box').querySelector('span').textContent=on?'退出':'框选'
  renderWork()
 }
 $('box').onclick=()=>setMode(!boxing)
@@ -578,3 +578,10 @@ $('moveY').onclick=()=>{
  notify(on?'拖动曲线上的点修改 Y 值 · Esc 退出':'拖点已关闭')
 }
 startWorkspace()
+
+chart.addEventListener('pointermove',e=>{
+ const {x,y}=localPoint(e)
+ const coord=(k,t)=>{const [lo,hi]=axis(k);return String(+((hi-lo)*t+lo).toPrecision(6))}
+ $('cursorInfo').textContent=x>=104&&x<=742&&y>=65&&y<=400?'X  '+coord(0,(x-104)/638)+'     Y  '+coord(1,(400-y)/335):''
+})
+chart.addEventListener('pointerleave',()=>{$('cursorInfo').textContent=''})

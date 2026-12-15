@@ -1,43 +1,57 @@
 <!doctype html>
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TwoFig · 1.3 · 科研制图台</title>
-<style>
-*{box-sizing:border-box}body{margin:0;color:#202c3c;background:#edf1f6;font:14px "Segoe UI","Microsoft YaHei",sans-serif}header,footer,.bar,.row{display:flex;align-items:center;gap:8px}header,footer,.bar{background:white;padding:0 15px;border-bottom:1px solid #d5dce6;height:46px}header{height:54px}strong{font-size:20px;color:#225b9c;letter-spacing:-.6px}small,footer,#tip{color:#556579;font-size:12px}.space{flex:1}button,input{font:inherit;color:inherit;border:1px solid #cfd8e5;border-radius:5px;background:white;padding:5px 11px;min-width:0}button{cursor:pointer}button:hover{background:#edf5ff;border-color:#659ad4}button:disabled{opacity:.4;cursor:default}.primary{background:#225b9c;color:white;border-color:#225b9c}.primary:hover{background:#194779}main{height:calc(100dvh - 86px);display:grid;grid-template-columns:190px minmax(0,1fr) 215px;gap:1px;background:#d5dce6}aside,article{background:#fff;min-width:0;overflow:auto}aside{padding:16px}h3{font-size:14px;margin:0 0 15px}hr{border:none;border-top:1px solid #d5dce6;margin:18px -16px}aside button{width:100%;margin:4px 0}.tree{border:0;text-align:left;padding:8px 0 8px 19px}.active{color:#225b9c;background:#e5effd}section{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;min-height:0;background:#edf1f6}#stage{display:grid;place-items:center;overflow:auto;position:relative;padding:15px}#paper{position:relative;background:white;box-shadow:0 2px 12px #233d601a;aspect-ratio:800/480}svg{display:block;width:100%}text{cursor:text;user-select:none;touch-action:none}text:hover,text.selected{paint-order:stroke;stroke:#d7eaff;stroke-width:5px}#editor{position:absolute;transform-origin:center;background:#fff;outline:2px solid #4484c4;border:0;border-radius:2px;padding:1px 3px;z-index:1}article{height:clamp(95px,19vh,210px)}table{border-collapse:separate;border-spacing:0;width:100%;text-align:right;font:13px Consolas,monospace}td,th{padding:5px 18px;border-right:1px solid #dde4ed;border-bottom:1px solid #dde4ed}th{position:sticky;top:0;background:#f2f5f9;font-family:inherit}footer{height:32px;border-top:1px solid #d5dce6}.row{margin:13px 0;justify-content:space-between}.row input{width:86px;height:32px}#tip{line-height:2}#kind{color:#225b9c}#name{overflow-wrap:anywhere}#fields{border:0;margin:0;padding:0;min-width:0}#swatch{padding:3px}#status{color:#306b49}
-@media(max-width:960px){main{grid-template-columns:minmax(0,1fr) 182px}aside:first-child{display:none}.hint{display:none}}
-@media(max-width:620px){main{display:block;overflow:auto}section{height:63vh}header small{display:none}header,.bar{padding:0 6px;gap:4px}button{padding:5px 7px}}
-#goFig,#rename{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#rename{font-weight:600;border:0;color:#225b9c;max-width:42%;padding:5px;min-width:64px}
-#figName{width:42%}
-#figureNote{width:100%;resize:vertical;border:1px solid #cfd8e5;border-radius:5px;font:inherit;padding:7px;color:inherit}
-#grip{position:absolute;z-index:2;cursor:move;touch-action:none;background:#225b9c;color:white;border:0;transform:translate(-50%,-100%);font-size:12px;padding:4px 9px;white-space:nowrap}
-#editor{touch-action:none}
-#noteState{font-size:12px;color:#306b49}
-@media(max-width:1150px){section .hint{display:none}}
-@media(max-width:620px){#rename,#figName{max-width:30%}}
-#tree button{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#tree details{margin:9px 0}summary{cursor:pointer;color:#225b9c}
-#search,select{width:100%;font:inherit;min-width:0}
-#library button{margin:2px 0}
-#preview{width:min(90vw,880px);border:1px solid #bfcfe2;padding:10px;border-radius:9px}
-#preview::backdrop{background:#19233080}
-#preview text{cursor:default;stroke:none}
-#visibility label{display:flex;align-items:center;gap:5px;margin:7px 0;overflow-wrap:anywhere}
-#visibility input[type=color]{padding:0;width:24px;height:20px;flex-shrink:0;margin-left:auto}
-#lines path[data-line]{cursor:pointer}
-section .bar{gap:5px}
-#ratio{font-size:12px;padding:3px 6px}
-#tree{margin-top:10px}
-main.wide{grid-template-columns:minmax(0,1fr) 215px}
-main.wide aside:first-child{display:none}
-@media(max-width:960px){main:not(.wide) aside:first-child{display:block;position:fixed;z-index:5;left:0;top:54px;bottom:32px;width:220px;box-shadow:4px 0 12px #182a4340}main.wide{grid-template-columns:minmax(0,1fr) 182px}}
-@media(max-width:620px){header{overflow:auto}header button{white-space:nowrap}header svg,header strong{display:none}#previewBtn{font-size:12px}#rename{min-width:38px}}
-td:nth-child(n+3){cursor:pointer}td.marked{background:#fff2ce}td.picked{background:#cde4ff;outline:1px solid #225b9c;outline-offset:-1px}#pointNote{width:100%}#lines path[data-line]{pointer-events:stroke}#pointBox{margin-bottom:16px}</style><link rel="stylesheet" href="work.css">
-<header><svg style="width:27px" viewBox="0 0 28 28"><rect width="28" height="28" rx="6" fill="#225b9c"/><path d="M5 19L11 11L16 15L23 6M5 23H23" fill="none" stroke="white" stroke-width="2"/></svg><strong>TwoFig <small>1.3</small></strong><button id="importBtn" class="primary">导入数据</button><input id="sourceFile" type="file" accept=".csv,.tsv,.txt" hidden><button id="toggle">项目</button><span class="space"></span><button id="undo">↶ 撤销</button><button id="redo">↷ 重做</button><button id="previewBtn">预览 PPT</button><button class="primary" id="copyPpt" title="12.8 × 8 cm · 复制后在 PowerPoint 中按 Ctrl+V">复制 PPT 矢量图</button></header>
-<main><aside id="library"><h3>项目管理器</h3><input id="search" type="search" placeholder="搜索图名、备注" aria-label="搜索图名和备注"><div class="row"><button id="createFig">＋ 新图</button><button id="newFolder">＋ 文件夹</button></div><div id="tree"></div><hr><small>当前图所在文件夹</small><select id="folder" aria-label="移动当前图"></select><button id="duplicate">复制当前图</button><hr><details id="aiOptions"><summary>AI 连接与权限</summary><p><label><input id="allowWrite" type="checkbox"> 允许修改当前图</label></p><small>切图或刷新后权限关闭。AI 修改可整批撤销。</small><div id="bridgeControls"></div><small>默认只读摘要。勾选后，页面接口可按范围返回数值，每次最多 50 行，本页累计 2000 行。不会自动外发。</small><p><label><input type="checkbox" id="allowRows"> 允许明细查询</label></p></details><hr><div id="sourceInfo"></div><button id="recover" hidden>重新关联原文件</button><input id="matchFile" type="file" hidden><button id="reuse" hidden>用此数据另画</button><button class="tree" id="goTable">▦　工作表 1</button></aside>
-<section><div class="bar"><button id="rename" aria-label="修改图名"></button><input id="figName" aria-label="图名" maxlength="120" hidden><small class="hint">点曲线或坐标轴调整</small><span class="space"></span><button id="axes">坐标轴</button><button id="moveY" title="拖动只改工作表的 Y 值，原始快照保持不变">拖点 Y</button><button id="box">框选</button><button id="add">＋ 文字</button><button id="minus">−</button><button id="fit">适应</button><button id="plus">＋</button></div>
+<link rel="stylesheet" href="work.css">
+<header>
+ <div class="brand"><svg width="29" height="25" viewBox="0 0 30 26" fill="none" stroke-width="2.5"><path stroke="#74bdfb" d="M1 21C12 21 7 5 18 5H29"/><path stroke="white" d="M1 14C10 14 11 22 18 17S22 10 29 10"/></svg>TwoFig</div>
+ <button id="importBtn" title="导入数据" aria-label="导入数据" class=""><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h7l2 3h9v13H3z M12 17v-7m-3 3 3-3 3 3"/></svg><span>导入数据</span></button><input id="sourceFile" type="file" accept=".csv,.tsv,.txt" hidden>
+ <button id="createFig" title="新图" aria-label="新图" class=""><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5z M14 3v6h5 M9 14h6m-3-3v6"/></svg><span>新图</span></button><i></i>
+ <button id="undo" title="撤销" aria-label="撤销" class=""><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5 3 11l6 6 M3 11h12q6 0 6 7"/></svg><span>撤销</span></button><button id="redo" title="重做" aria-label="重做" class=""><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5 6 6-6 6 M21 11H9q-6 0-6 7"/></svg><span>重做</span></button>
+ <span class="space"></span>
+ <button id="previewBtn" title="预览 PPT" aria-label="预览 PPT" class=""><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 4h20v13H2z M12 17v4m-4 0h8 M6 13l4-4 3 2 4-4"/></svg><span>预览 PPT</span></button><button id="copyPpt" title="复制 PPT 矢量图" aria-label="复制 PPT 矢量图" class="primary"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 8h13v13H8z M16 5V3H3v13h2"/></svg><span>复制 PPT 矢量图</span></button>
+ <i></i><button id="helpBtn" title="操作帮助" aria-label="操作帮助" class="iconOnly"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 .01 0M9 9a3 3 0 1 1 4 3l-1 1v1m0 3v.2"/></svg><span>操作帮助</span></button>
+</header>
+<main>
+<aside id="library">
+ <div class="bar"><b>项目管理器</b><span class="space"></span><button id="newFolder" title="新建文件夹" aria-label="新建文件夹" class="iconOnly"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 6h8l2 2h10v12H2z M9 14h6m-3-3v6"/></svg><span>新建文件夹</span></button><button id="hideLibrary" title="收起项目栏" aria-label="收起项目栏" class="iconOnly"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3z M9 4v16"/></svg><span>收起项目栏</span></button></div>
+ <label class="search"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M10 3a7 7 0 1 0 .01 0M15 15l6 6"/></svg><input id="search" type="search" placeholder="搜索图名或备注" aria-label="搜索图名和备注"></label>
+ <div class="files"><div id="tree"></div><button class="tree" id="goTable"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3z M3 9h18M3 14h18M9 4v16M15 4v16"/></svg>工作表 1</button></div>
+ <div class="leftBottom">
+  <div class="block"><h3><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5z M14 3v6h5 M8 13h8m-8 4h8"/></svg>数据源</h3><div id="sourceInfo"></div><button id="recover" hidden>重新关联原文件</button><input id="matchFile" type="file" hidden><button id="reuse" hidden>用此数据另画</button></div>
+  <div class="block"><label for="folder">移动到</label><select id="folder" aria-label="移动当前图"></select>
+  <button id="duplicate" title="复制当前图" aria-label="复制当前图" class=""><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 8h13v13H8z M16 5V3H3v13h2"/></svg><span>复制当前图</span></button></div>
+  <details id="aiOptions"><summary>AI 连接与权限</summary><p><label><input id="allowWrite" type="checkbox"> 允许修改当前图</label></p><small>切图或刷新后权限关闭。AI 修改可整批撤销。</small><div id="bridgeControls"></div><small>默认只读摘要。勾选后，页面接口可按范围返回数值，每次最多 50 行，本页累计 2000 行。不会自动外发。</small><p><label><input type="checkbox" id="allowRows"> 允许明细查询</label></p></details>
+ </div>
+</aside>
+<section>
+ <div class="bar tools">
+  <button id="toggle" title="展开项目栏" aria-label="展开项目栏" class="iconOnly"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3z M9 4v16"/></svg><span>展开项目栏</span></button>
+  <button id="rename" aria-label="修改图名"></button><input id="figName" aria-label="图名" maxlength="120" hidden>
+  <span class="space"></span>
+  <button id="axes" title="坐标轴" aria-label="坐标轴" class=""><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 3v17h17 M4 8h3m-3 6h3m3 6v-3m6 3v-3"/></svg><span>坐标轴</span></button><button id="moveY" title="拖点 Y" aria-label="拖点 Y" class=""><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v20M8 6l4-4 4 4M8 18l4 4 4-4M3 14l6-2m6 0 6-2M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0"/></svg><span>拖点 Y</span></button><button id="box" title="框选" aria-label="框选" class=""><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 4H4v4m7-4h2m3 0h4v4M4 11v2m16-2v2M4 16v4h4m3 0h2m3 0h4v-4"/></svg><span>框选</span></button><button id="add" title="文字" aria-label="文字" class=""><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7V4h16v3 M12 4v16m-4 0h8"/></svg><span>文字</span></button>
+  <i></i><button id="minus" title="缩小">−</button><button id="zoomReset" title="重置缩放">100%</button><button id="plus" title="放大">+</button><button id="fit" title="适应画布" aria-label="适应画布" class="iconOnly"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5M8 9h8v6H8z"/></svg><span>适应画布</span></button>
+  <button id="toggleSide" title="属性栏" aria-label="属性栏" class="iconOnly"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3z M15 4v16"/></svg><span>属性栏</span></button>
+ </div>
 <div id="stage"><div id="paper"><svg xmlns="http://www.w3.org/2000/svg" id="chart" viewBox="0 0 800 480" font-family="Arial, Microsoft YaHei, sans-serif"><rect width="800" height="480" fill="white"/><defs><clipPath id="plotClip"><rect x="104" y="65" width="638" height="335"/></clipPath></defs><g id="lines"></g><g id="symbols" clip-path="url(#plotClip)"></g><g id="labels"></g><g id="tools"></g></svg><button id="grip" hidden title="按住拖动文本框">✥ 移动</button><input id="editor" aria-label="图中文字" hidden autocomplete="off"></div></div>
-<div class="bar" style="height:36px;border-top:1px solid #d5dce6"><b>工作表 1</b><small id="counts"></small><span class="space"></span><button id="raw">原始快照</button><button id="excluded">已排除</button><button id="restoreAll" hidden>全部恢复</button><span class="space"></span><button id="ratio">放大表</button><button id="fold" style="border:0;padding:2px 5px">收起 ⌄</button></div><article id="sheet"><table><thead><tr><th>#</th><th>Time (s)</th><th>A (a.u.)</th><th>B (a.u.)</th></tr></thead><tbody id="rows"></tbody></table></article></section>
-<aside><h3>曲线</h3><div id="visibility"></div><button id="allLines">恢复全部曲线</button><hr><div id="pointBox" hidden><h3>选中的点</h3><p id="pointInfo"></p><button id="togglePoint">排除选中点</button><button id="resetPoint">还原原始值</button><input id="pointNote" placeholder="单点备注" maxlength="500"><button id="locate">在工作表中定位</button><button id="clearPoint">取消选择</button><hr></div><h3>文字属性</h3><small id="kind">未选中</small><p id="name">点击图中的文字</p><fieldset id="fields" disabled><label class="row">字号 (px)<input id="size" type="number" min="8" max="48"></label><label class="row">颜色<input type="color" id="swatch"></label><button id="bold">B　加粗</button><button id="restore">恢复原文</button><button hidden id="removeText">删除标注</button></fieldset><hr><h3>图件备注</h3><textarea id="figureNote" aria-label="图件备注" rows="4" maxlength="4000" placeholder="记录数据来源、处理方法或排版说明"></textarea><button id="saveFigureNote">保存备注</button><small id="noteState"></small><hr><h3>直接在图上改</h3><div id="tip">单击文字即可输入<br>右键曲线单看，再次右键恢复<br>单击曲线调线型或排除点<br>框选多个点可批量排除和恢复<br>点轴线设置范围与刻度<br>双击表格编辑，支持粘贴多行<br>Delete 将当前单元格还原<br>Ctrl + 点击可多选数据点<br>拖动文字或「✥ 移动」调整位置<br>Enter 或点空白处保存<br>Esc 取消本次输入<br>Ctrl + Z 撤销修改<br><br>刻度文字仅改显示。调整轴范围会重排对应刻度。</div></aside></main>
+
+<div class="bar sheetBar">
+ <svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3z M3 9h18M3 14h18M9 4v16M15 4v16"/></svg><b>工作表 1</b><small id="counts"></small><span class="space"></span><button id="raw">原始快照</button><button id="excluded">已排除</button><button id="restoreAll" hidden>全部恢复</button><i></i><button id="ratio">放大表</button><button id="fold" title="收起工作表">收起</button>
+</div>
+<article id="sheet"><table><thead><tr><th>#</th><th>Time (s)</th><th>A (a.u.)</th><th>B (a.u.)</th></tr></thead><tbody id="rows"></tbody></table></article>
+</section>
+<aside id="properties">
+ <div class="bar"><b>图形属性</b><span class="space"></span><button id="hideSide" title="收起属性栏" aria-label="收起属性栏" class="iconOnly"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3z M15 4v16"/></svg><span>收起属性栏</span></button></div>
+ <div class="block"><h3><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 17C9 17 7 7 14 7h8M2 11C9 11 9 19 16 19h6"/></svg>曲线<span id="lineCount"></span><span class="space"></span><button id="allLines">显示全部</button></h3><div id="visibility"></div></div>
+<div id="pointBox" class="block" hidden><h3>选中的点</h3><p id="pointInfo"></p><button id="togglePoint">排除选中点</button><button id="resetPoint">还原原始值</button><input id="pointNote" placeholder="单点备注" maxlength="500"><button id="locate">在工作表中定位</button><button id="clearPoint">取消选择</button></div><div id="textPanel" class="block" hidden><h3><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7V4h16v3 M12 4v16m-4 0h8"/></svg>文字属性</h3><small id="kind">未选中</small><p id="name">点击图中的文字</p><fieldset id="fields" disabled><label class="row">字号 (px)<input id="size" type="number" min="8" max="48"></label><label class="row">颜色<input type="color" id="swatch"></label><button id="bold">B　加粗</button><button id="restore">恢复原文</button><button hidden id="removeText">删除标注</button></fieldset></div>
+ <div class="block" id="axisPanel"><h3><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 3v17h17 M4 8h3m-3 6h3m3 6v-3m6 3v-3"/></svg>坐标范围<span class="space"></span><button id="axisEdit">设置</button></h3>
+ <div class="extent"><span></span><small>最小值</small><small>最大值</small>
+ <b>X</b><button id="xLo"></button><button id="xHi"></button>
+ <b>Y</b><button id="yLo"></button><button id="yHi"></button></div></div>
+ <div class="block"><h3><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h14v13l-5 5H5zM14 21v-5h5M8 8h8M8 12h6"/></svg>图件备注</h3><textarea id="figureNote" aria-label="图件备注" rows="5" maxlength="4000" placeholder="记录来源、处理方法或说明"></textarea>
+ <div class="row"><small id="noteState"></small><button id="saveFigureNote">保存备注</button></div></div>
+</aside>
+</main>
+<dialog id="help"><div class="bar"><b>操作帮助</b><span class="space"></span><button id="closeHelp">关闭</button></div><div id="tip">单击文字即可输入<br>右键曲线单看，再次右键恢复<br>单击曲线调线型或排除点<br>框选多个点可批量排除和恢复<br>点轴线设置范围与刻度<br>双击表格编辑，支持粘贴多行<br>Delete 将当前单元格还原<br>Ctrl + 点击可多选数据点<br>拖动文字或「✥ 移动」调整位置<br>Enter 或点空白处保存<br>Esc 取消本次输入<br>Ctrl + Z 撤销修改<br><br>刻度文字仅改显示。调整轴范围会重排对应刻度。</div></dialog>
 <form id="pop" hidden></form><dialog id="mapping">
 <div class="bar"><b>导入数据 · 设置曲线</b><span class="space"></span><button id="cancelMap">关闭</button></div>
 <div class="row"><b id="fileName"></b><label>编码 <select id="encoding"><option value="utf-8">UTF-8</option><option value="gb18030">GB18030</option><option value="utf-16le">UTF-16 LE</option></select></label><label>分隔符 <select id="delimiter"><option value="auto">自动</option><option value=",">逗号</option><option value="tab">制表符</option><option value=";">分号</option><option value="space">空白</option></select></label><label><input id="heading" type="checkbox" checked>首行为列名</label></div>
@@ -45,7 +59,7 @@ td:nth-child(n+3){cursor:pointer}td.marked{background:#fff2ce}td.picked{backgrou
 <div class="row"><label>图名 <input id="newTitle" maxlength="120"></label><button id="selectAll">全选 Y</button><button id="selectNone">清空 Y</button></div>
 <div id="bindings"></div>
 <p id="mapError" role="alert"></p><div class="row"><small>空值按缺测断线。仅绘制所选数值列，原文件保存在本浏览器。</small><button class="primary" id="confirmMap">创建图件</button></div></dialog>
-<dialog id="preview"><div class="bar"><b>PPT 预览</b><small>12.8 × 8 cm</small><span class="space"></span><button id="copyAgain">复制 PPT 矢量图</button><button id="closePreview">关闭</button></div><div id="proof"></div></dialog><div id="txWarning" hidden role="alert"><span id="txMessage"></span><button id="txRetry">重试保存</button><button id="txReload">重新载入</button><button id="txDraft">导出未保存草稿</button></div><div id="storageWarning" hidden role="alert"><span id="storageMessage"></span> <button id="rescue" hidden>导出异常记录</button><button id="retryWrites">重试保存</button></div><footer><span id="status">就绪</span><span class="space"></span>TwoFig 1.3 · 本地处理</footer>
+<dialog id="preview"><div class="bar"><b>PPT 预览</b><small>12.8 × 8 cm</small><span class="space"></span><button id="copyAgain">复制 PPT 矢量图</button><button id="closePreview">关闭</button></div><div id="proof"></div></dialog><div id="txWarning" hidden role="alert"><span id="txMessage"></span><button id="txRetry">重试保存</button><button id="txReload">重新载入</button><button id="txDraft">导出未保存草稿</button></div><div id="storageWarning" hidden role="alert"><span id="storageMessage"></span> <button id="rescue" hidden>导出异常记录</button><button id="retryWrites">重试保存</button></div><footer><span id="status">就绪</span><span class="space"></span><span id="cursorInfo"></span><span id="appVersion">TwoFig 1.3</span></footer>
 <script>
 const $=id=>document.getElementById(id), ed=$('editor'), ns='http://www.w3.org/2000/svg', baseKey='TwoFig.demo.inline.v1'
 let editRevision=0
@@ -227,13 +241,13 @@ function drawTree(){
  book.folders.forEach((name,j)=>{
    $('folder').add(new Option(name,j))
    const group=document.createElement('details'),head=document.createElement('summary')
-   head.textContent=name;group.open=true;group.append(head)
+   head.innerHTML='<svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h8l2 3h10v12H2z"/></svg>';head.append(document.createTextNode(name));group.open=true;group.append(head)
    book.figs.forEach(f=>{
      if(f.folder!==j)return
      const title=titleOf(f)
      if(q&&!(title+' '+read(baseKey+f.id+'.note')+' '+name).toLowerCase().includes(q))return
      const node=document.createElement('button')
-     node.className='tree';node.textContent='⌁  '+title;node.title=title+' · 双击改名'
+     node.className='tree';node.innerHTML='<svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3v17h18M6 15l5-7 4 4 6-8"/></svg>';node.append(document.createTextNode(title));node.title=title+' · 双击改名'
      if(f===current){node.classList.add('active');node.id='goFig'}
      node.onclick=()=>{if(f!==current)switchFig(f)}
      node.ondblclick=()=>{if(!missingSource&&book.current===f.id)rename()}
@@ -323,7 +337,21 @@ $('newFolder').onclick=()=>{
 }
 $('search').oninput=drawTree
 const main=document.querySelector('main')
-main.classList.toggle('wide',innerWidth<=960)
+const narrow=matchMedia('(max-width: 980px)')
+const compact=matchMedia('(max-width: 760px)')
+function adaptPanels(){main.classList.toggle('wide',narrow.matches);main.classList.toggle('noSide',compact.matches)}
+adaptPanels();narrow.onchange=compact.onchange=adaptPanels
+$('hideLibrary').onclick=()=>main.classList.add('wide')
+$('hideSide').onclick=()=>main.classList.add('noSide')
+$('toggleSide').onclick=()=>{if(narrow.matches)main.classList.add('wide');main.classList.toggle('noSide')}
+$('helpBtn').onclick=()=>$('help').showModal()
+$('closeHelp').onclick=()=>$('help').close()
+$('axisEdit').onclick=e=>axesPanel(e.currentTarget.getBoundingClientRect())
+$('zoomReset').onclick=()=>$('fit').click()
+for(const [i,id] of ['xLo','xHi','yLo','yHi'].entries())$(id).onclick=e=>{
+ const k=i>>1;axesPanel(e.currentTarget.getBoundingClientRect(),k)
+ const field=$((i%2?'hi':'lo')+k);field.focus();field.select()
+}
 $('toggle').onclick=()=>main.classList.toggle('wide')
 $('ratio').onclick=()=>{
  fold(false)
@@ -333,6 +361,12 @@ $('ratio').onclick=()=>{
 }
 function paintLines(){
  renderWork()
+ $('textPanel').hidden=sel<0
+ $('axisPanel').hidden=sel>=0
+ $('lineCount').textContent=series.length
+ for(const [i,id] of ['xLo','xHi','yLo','yHi'].entries()){
+  const v=axis(i>>1)[i%2];$(id).textContent=fmt(v);$(id).title=String(v)
+ }
  $('visibility').replaceChildren()
  for(let j=0;j<series.length;j++){
    const a=curve(j),line=$('lines').querySelector('[data-line="'+j+'"]')
@@ -345,9 +379,9 @@ function paintLines(){
    color.type='color';color.value=a.lineColor||colors[j];color.title='曲线颜色'
    check.onchange=()=>{const before=structuredClone(data);a.hidden=!check.checked;change(before)}
    color.onchange=()=>{const before=structuredClone(data);a.lineColor=color.value;change(before)}
-   row.append(check,a.t,color)
+   const text=document.createElement('span');text.textContent=a.t;text.title=a.t;check.title='显示或隐藏 '+a.t;row.append(check,color,text)
    const action=document.createElement('button')
-   action.textContent=soloIndex===j?'退出单看':'只看这条线'
+   action.textContent=soloIndex===j?'退出':'单看';action.title=soloIndex===j?'恢复先前的显隐':'只看这条线 · '+a.t
    action.classList.toggle('active',soloIndex===j)
    action.onclick=()=>singleLine(j)
    $('visibility').append(row,action)
@@ -365,7 +399,7 @@ $('copyAgain').onclick=()=>{$('preview').close();$('copyPpt').click()}
 function showTitle(){
  drawTree()
 
- $('rename').textContent=figTitle+'  ✎'
+ $('rename').innerHTML='<svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3v17h18M6 15l5-7 4 4 6-8"/></svg><span></span><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 16 16 4l4 4L8 20H4zM13 7l4 4"/></svg>';$('rename').querySelector('span').textContent=figTitle
  $('rename').title=figTitle+' · 点击改名'
  caption.hidden=true;$('rename').hidden=false
 }
@@ -427,7 +461,7 @@ function place(){
  grip.style.left=Math.max(34,Math.min(paper.width-34,a.x*k))+'px'
  grip.style.top=(box.top-paper.top>31?box.top-paper.top-4:box.bottom-paper.top+30)+'px'
 }
-function resize(){let box=$('stage');$('paper').style.width=Math.max(150,Math.min(box.clientWidth-32,(box.clientHeight-32)*800/480))*zoom+'px';place()}
+function resize(){$('zoomReset').textContent=Math.round(zoom*100)+'%';let box=$('stage');$('paper').style.width=Math.max(150,Math.min(box.clientWidth-32,(box.clientHeight-32)*800/480))*zoom+'px';place()}
 new ResizeObserver(resize).observe($('stage'))
 function edit(){origin=structuredClone(data[sel]);paint();$('labels').children[sel].style.visibility='hidden';ed.hidden=false;ed.value=$('labels').children[sel].textContent;place();ed.focus();ed.select()}
 function finish(cancel=false){
@@ -464,7 +498,7 @@ $('bold').onclick=()=>update({b:!data[sel].b})
 $('restore').onclick=()=>update({t:data[sel].orig})
 function historyStep(from,to){if(!from.length)return;closePanel();workRevision++;remember(to,delta(data));data=expand(JSON.parse(from.pop()));sel=-1;save();paint()}
 $('undo').onclick=()=>historyStep(stack,future);$('redo').onclick=()=>historyStep(future,stack)
-document.onkeydown=e=>{if(stateStore.writing||busy||$('preview').open||$('mapping').open||missingSource)return;if(e.key==='Escape'&&yDrag){cancelMove();return}if(e.target.matches('input,textarea,select'))return;if(e.key==='Escape'){if(soloIndex!==null)singleLine(soloIndex);clearPoint();closePanel();setMode(false)};if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}}
+document.onkeydown=e=>{if($('help').open||$('jsonDialog')?.open||stateStore.writing||busy||$('preview').open||$('mapping').open||missingSource)return;if(e.key==='Escape'&&yDrag){cancelMove();return}if(e.target.matches('input,textarea,select'))return;if(e.key==='Escape'){if(soloIndex!==null)singleLine(soloIndex);clearPoint();closePanel();setMode(false)};if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}}
 $('plus').onclick=()=>{zoom=Math.min(3,zoom*1.2);resize()}
 $('minus').onclick=()=>{zoom=Math.max(.5,zoom/1.2);resize()}
 $('fit').onclick=()=>{zoom=1;resize()}
