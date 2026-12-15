@@ -102,3 +102,22 @@
  window.addEventListener('twofig-switch',()=>{if(session)stop('已切图，连接关闭')})
  window.addEventListener('pagehide',()=>{if(session)stop()})
 })()
+
+// One small check when the user returns. Never reload over a local draft.
+if(shared){
+ const marker=baseKey+'.projectEvent'
+ const reload=document.createElement('button')
+ reload.textContent='项目已更新 · 重新载入'
+ reload.hidden=true
+ reload.onclick=()=>{
+  if(stateStore.dirty||stateStore.writing||unsaved.size||busy||!ed.hidden||!caption.hidden||document.querySelector('dialog[open],#rows input')){
+   notify('请先保存当前编辑再重新载入');return
+  }
+  location.reload()
+ }
+ $('status').after(reload)
+ window.addEventListener('focus',async()=>{
+  if(!reload.hidden)return
+  try{if(await shared.api('field',{k:marker})!==shared.getItem(marker))reload.hidden=false}catch{}
+ })
+}

@@ -1,6 +1,6 @@
 // TwoFig 1.2 — immutable source bytes, stable column references and per-figure views.
 let missingSource=false,busy=false,draft=null,dbPromise
-const mapping=$('mapping')
+const mapping=typeof document==='undefined'?null:$('mapping')
 function database(){
  if(!dbPromise)dbPromise=new Promise((resolve,reject)=>{
   const req=indexedDB.open('TwoFig.sources',1)
@@ -24,6 +24,7 @@ async function digest(bytes){
  const hash=await crypto.subtle.digest('SHA-256',bytes)
  return [...new Uint8Array(hash)].map(v=>v.toString(16).padStart(2,'0')).join('')
 }
+function valid(s){return /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(s)&&Number.isFinite(+s)&&Math.abs(+s)<=1e100}
 function splitRow(line,sep){
  if(sep==='space')return line.trim().split(/\s+/)
  if(!line.includes('"'))return line.split(sep).map(v=>v.trim())
@@ -104,6 +105,7 @@ function openMapping(bytes,name,options){
  $('heading').checked=options?.header??true
  mapping.showModal();previewFile(!options)
 }
+if(mapping){
 $('importBtn').onclick=()=>$('sourceFile').click()
 $('sourceFile').onchange=async e=>{
  const file=e.target.files[0];e.target.value=''
@@ -127,6 +129,7 @@ $('reuse').onclick=async()=>{
    if(box.checked)box.parentElement.nextElementSibling.value=current.get(box.value)
   }
  }catch(e){notify(e.message)}
+}
 }
 function limits(lo,hi){
  const p=hi===lo?(Math.abs(hi)*.05||1):(hi-lo)*.035
@@ -156,7 +159,7 @@ function layoutLegend(items,count){
   for(const [a,w] of row.entries){a.s=size;a.x=x+33+w/2;a.y=85+k*size*1.2;x+=w+55}
  })
 }
-function planFor(model,table){
+function planFor(model,table,statsOnly=false){
  if(model.schema!==2||!model.bindings?.length)throw Error('数据版本或曲线配置无效')
  const fields=new Map(table.fields.map(f=>[f.id,f]))
  const bindings=model.bindings
@@ -170,7 +173,7 @@ function planFor(model,table){
   return {...f,data:table.rows.map(row=>row[index])}
  })
  const links=bindings.map((b,j)=>({id:b.id,x:ids.indexOf(b.x)-1,y:j}))
- const labels=structuredClone(demoLabels.slice(0,15)),low=[Infinity,Infinity],high=[-Infinity,-Infinity]
+ const labels=statsOnly?[]:structuredClone(demoLabels.slice(0,15)),pairs=[],low=[Infinity,Infinity],high=[-Infinity,-Infinity]
  const units=new Set(),xUnits=new Set()
  const names=links.map((s,j)=>columns[j+1].name)
  const stride=Math.min(31,280/Math.min(links.length,12))
@@ -185,10 +188,13 @@ function planFor(model,table){
    count++;low[0]=Math.min(u,low[0]);high[0]=Math.max(u,high[0]);low[1]=Math.min(v,low[1]);high[1]=Math.max(v,high[1])
   }
   if(!count)throw Error(y.name+' 无有效的 X/Y 数据对')
+  pairs.push(count)
+  if(statsOnly)return
   const t=names.filter(n=>n===y.name).length>1?y.name+' ['+(+y.id.slice(1)+1)+']':y.name
   labels.push({...demoLabels[15],t,orig:t,x:251+Math.floor(j/12)*185,y:87+j%12*stride,s:32,seriesId:s.id,dots:count===1})
  })
  if(units.size>1||xUnits.size>1)throw Error('所选列的单位不一致，请分图绘制。不会自动换算单位。')
+ if(statsOnly)return pairs
  function title(i,t){labels[i].orig=labels[i].t=t}
  title(12,links.every(s=>s.x===-1)?columns[0].name:'X'+(columns[0].unit?' ('+columns[0].unit+')':''))
  title(13,links.length===1?columns[1].name:'Y'+(columns[1].unit?' ('+columns[1].unit+')':''))
@@ -227,6 +233,7 @@ function installPlan(plan,f){
  $('sourceInfo').textContent=source?source.model.name+' · '+values.length+' 行 · '+series.length+' 条曲线':'合成示例'
  $('sourceInfo').title=source?'SHA-256 '+source.model.hash:''
 }
+if(mapping){
 $('confirmMap').onclick=async()=>{
  const d=draft,button=$('confirmMap')
  button.disabled=true
@@ -246,6 +253,7 @@ $('confirmMap').onclick=async()=>{
   $('search').value='';drawTree();mapping.close()
  }catch(e){$('mapError').textContent=e.message}
  finally{mapping.inert=false;button.disabled=false}
+}
 }
 async function startWorkspace(){
  if(badRecords.has(baseKey+'.book')){
@@ -276,6 +284,7 @@ function lockMissing(on,allowRestore=true){
  for(const id of ['copyPpt','previewBtn','duplicate','createFig','folder','goTable'])$(id).disabled=on
  if(on)$('sourceInfo').textContent=allowRestore?'请选择与导入时内容一致的原文件。':'本地记录异常，已停止加载当前图。'
 }
+if(mapping){
 $('recover').onclick=()=>$('matchFile').click()
 $('matchFile').onchange=async e=>{
  const file=e.target.files[0];e.target.value=''
@@ -287,3 +296,5 @@ $('matchFile').onchange=async e=>{
   await switchFig(f,null,true)
  }catch(err){notify(err.message)}
 }
+}
+if(typeof module!=='undefined')module.exports={parseTable,planFor}

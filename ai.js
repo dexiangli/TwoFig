@@ -1,4 +1,4 @@
-// Only the page can commit changes. Transports deliver typed JSON requests.
+// Page-scoped transports deliver typed requests. Project commands use their own scoped transaction.
 ;(()=>{
 const version='1.3',limitBytes=8192,rowsBudget=2000
 $('allowRows').checked=false
@@ -67,7 +67,7 @@ function describe(req){
  const base=info(),what=req.list??'series'
  if(!['series','columns'].includes(what))return fail('BAD_LIST')
  const isCols=what==='columns',total=isCols?slots+1:series.length
- Object.assign(base,{title:short(figTitle),rows:values.length,curves:series.length,totalColumns:slots+1,sharedY:true,axis:{x:axis(0).slice(),y:axis(1).slice()},list:what,methods:['describe','query','batch.preview','batch.apply']})
+ Object.assign(base,{title:short(figTitle),rows:values.length,curves:series.length,totalColumns:slots+1,sharedY:true,axis:{x:axis(0).slice(),y:axis(1).slice(),reverseX:!!data.work?.reverseX},list:what,methods:['describe','query','batch.preview','batch.apply']})
  return page(req,what,total,i=>{
   if(!isCols)return {id:sid(i),order:i,label:short(curve(i).t),x:column(series[i].x),y:column(i),hidden:isHidden(i),color:curve(i).lineColor||colors[i],widthPx:curve(i).width||4.7}
   const c=source?.columns[i]

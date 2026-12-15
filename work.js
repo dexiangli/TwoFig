@@ -131,7 +131,7 @@ function buildGeometry(j,a,data,series,n,original,axis,stamp,visible=!isHidden(j
  for(let i=0;i<n;i++){
   const u=cells?.[i+','+series[j].x]??original(i,series[j].x),v=cells?.[i+','+j]??original(i,j)
   if(!Number.isFinite(u)||!Number.isFinite(v)){x[i]=y[i]=NaN;removed[i]=2;ordered=false;flush();indices.push(i);continue}
-  x[i]=136+624*((u-xl)/(xh-xl));y[i]=381-360*((v-yl)/(yh-yl))
+  x[i]=136+624*(data.work?.reverseX?(xh-u)/(xh-xl):(u-xl)/(xh-xl));y[i]=381-360*((v-yl)/(yh-yl))
   if(i&&x[i]<x[i-1])ordered=false
   if(data.work?.ranges?.[j]?reasonAt(i,j,data):exclusions?.[i+','+j]){removed[i]=1;flush();if(!large||i===0||removed[i-1]!==1||Math.abs(x[i]-x[indices.at(-1)])>=3)indices.push(i);continue}
   if(!large){indices.push(i);continue}
@@ -298,10 +298,10 @@ function drawPlot($,data,initial,series,colors,source,axis,geometry,isHidden,int
    const a=data[i*2+k],x=k?127:136+624*i/n,y=k?381-360*i/n:404
    const label=i<=5?$('labels').children[i*2+k]:svgNode('text',{x,y,fill:data[k].c,'font-size':data[k].s,'font-weight':data[k].b?700:400,'text-anchor':k?'end':'middle','dominant-baseline':'central','data-axis':k},$('labels'))
    if(i>n){label.setAttribute('display','none');continue}
-   if(source||data.work?.['axis'+k]){
+   if(source||data.work?.['axis'+k]||!k&&data.work?.reverseX){
     const tx=x+(i<=5?a.x-initial[i*2+k].x:0),ty=y+(i<=5?a.y-initial[i*2+k].y:0)
     label.setAttribute('x',tx);label.setAttribute('y',ty)
-    label.textContent=i<=5&&a.t!==a.orig?a.t:fmt(lo+(hi-lo)*i/n)
+    label.textContent=i<=5&&a.t!==a.orig?a.t:fmt(k===0&&data.work?.reverseX?hi-(hi-lo)*i/n:lo+(hi-lo)*i/n)
    }
   }
  }
@@ -495,7 +495,6 @@ function editCell(c,first){
   }
  }
 }
-function valid(s){return /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(s)&&Number.isFinite(+s)&&Math.abs(+s)<=1e100}
 bodyRows.ondblclick=e=>editCell(e.target.closest('td'))
 bodyRows.onkeydown=e=>{
  if(e.target.tagName!=='TD'||e.ctrlKey||e.metaKey||(raw&&!e.key.startsWith('Arrow')))return
@@ -534,20 +533,26 @@ function axesPanel(anchor,k=0){
   const [lo,hi,n]=axis(i)
   html+='<div class="row"><b>'+['X','Y'][i]+'</b><input aria-label="轴标题" id="title'+i+'"></div><div class="row"><label>最小值<input required id="lo'+i+'" value="'+lo+'"></label><label>最大值<input required id="hi'+i+'" value="'+hi+'"></label><label>等分数<input required id="n'+i+'" type="number" min="1" max="10" value="'+n+'"></label></div>'
  }
+ html+='<label><input id="reverseX" type="checkbox"> X 轴从大到小</label>'
  panel('坐标轴',anchor,html+'<div class="row"><button type="button" id="autoAxis">适应数据</button><button type="button" id="defaultAxis">默认范围</button><button class="primary">应用</button></div><small>范围或等分数变化时重新计算刻度。</small>',()=>{
   const axes=[0,1].map(i=>[+$('lo'+i).value,+$('hi'+i).value,+$('n'+i).value])
   for(const [i,[lo,hi,n]] of axes.entries()){
    if(!valid($('lo'+i).value.trim())||!valid($('hi'+i).value.trim())||hi<=lo||hi-lo<1e-100||!Number.isInteger(n)||n<1||n>10)return error('请检查范围，最大值须大于最小值，等分数为 1 到 10。')
    if(!$('title'+i).value.trim())return error('轴标题不能为空')
   }
-  commit(w=>axes.forEach((a,i)=>{
+  commit(w=>{
+   const flip=!!w.reverseX!==$('reverseX').checked
+   if($('reverseX').checked)w.reverseX=true;else delete w.reverseX
+   axes.forEach((a,i)=>{
    data[12+i].t=$('title'+i).value.trim()
-   if(a.join()===axis(i).join())return
+   if(a.join()===axis(i).join()&&!(flip&&!i))return
    if(a.join()===defaults[i].join())delete w['axis'+i];else w['axis'+i]=a
    for(let j=i;j<12;j+=2){data[j].t=data[j].orig;data[j].x=initial[j].x;data[j].y=initial[j].y}
-  }))
+   })
+  })
   closePanel()
  })
+ $('reverseX').checked=!!data.work?.reverseX
  for(let i=0;i<2;i++)$('title'+i).value=data[12+i].t
  $('lo'+k).focus();$('lo'+k).select()
  $('defaultAxis').onclick=()=>defaults.forEach(([l,h,n],i)=>{$('lo'+i).value=l;$('hi'+i).value=h;$('n'+i).value=n})
@@ -677,7 +682,7 @@ startWorkspace()
 chart.addEventListener('pointermove',e=>{
  const {x,y}=localPoint(e)
  const coord=(k,t)=>{const [lo,hi]=axis(k);return String(+((hi-lo)*t+lo).toPrecision(6))}
- $('cursorInfo').textContent=x>=136&&x<=760&&y>=21&&y<=381?'X  '+coord(0,(x-136)/624)+'     Y  '+coord(1,(381-y)/360):''
+ $('cursorInfo').textContent=x>=136&&x<=760&&y>=21&&y<=381?'X  '+coord(0,data.work?.reverseX?(760-x)/624:(x-136)/624)+'     Y  '+coord(1,(381-y)/360):''
 })
 chart.addEventListener('pointerleave',()=>{$('cursorInfo').textContent=''})
 

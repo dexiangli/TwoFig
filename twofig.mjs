@@ -1,10 +1,14 @@
-// Node >= 20, standard library only. Never open a browser profile or a data source.
+// The project transport is explicitly selected. Legacy tools only use the paired directory.
 import fs from 'node:fs/promises'
 import {randomUUID} from 'node:crypto'
 import {createInterface} from 'node:readline'
 import {join, resolve} from 'node:path'
 import {setTimeout as wait} from 'node:timers/promises'
 const [command='help',arg]=process.argv.slice(2)
+const headless=['project','project-mcp'].includes(command)
+const useMcp=command==='mcp'||command==='project-mcp'
+const runProject=headless?(await import('./project.mjs')).project:null
+const grant={root:arg&&!arg.startsWith('--')?resolve(arg):undefined,write:process.argv.slice(3).includes('--write')}
 const dir=resolve(arg||process.env.TWOFIG_DIR||'TwoFig-Link')
 const methods=['describe','query','batch']
 const print=x=>process.stdout.write(JSON.stringify(x)+'\n')
@@ -51,7 +55,13 @@ const schemas=[
  {figure:string,ifRev:string,series:string,scope:{enum:['raw','working']},select:{enum:['stats','rows']},rows:pair,xRange:pair,limit:{type:'integer',minimum:1,maximum:50},cursor:string},
  {figure:string,ifRev:string,mode:{enum:['preview','apply']},requestId:string,ops:{type:'array',minItems:1,maxItems:32,items:{type:'object'}}}
 ]
-const tools=methods.map((name,i)=>({name:'twofig_'+name,description:help[i],inputSchema:{type:'object',properties:schemas[i],required:[[],['figure','ifRev','series'],['figure','ifRev','mode','ops']][i],additionalProperties:false}}))
+const tools=headless?[{name:'twofig_project',
+ description:'Headless shared workspace. inspect with files (CSV/TSV/TXT basenames) returns rev + stats. preview plan, apply with same files, ifRev and unique requestId. figures: {file:0,x:"c0",y:["c1"],name,note} or {id,...} to edit. defaults and figures accept xTitle,yTitle,xRange/yRange:[min,max,divisions],reverseX,legend,title (boolean),tickSize,axisSize,lines:[{name,color,width,mode,dots}]. Optional board:{name,cols,width,gx,gy,number}. No UI scripts.',
+ inputSchema:{type:'object',required:['mode'],additionalProperties:false,properties:{
+  mode:{enum:['inspect','preview','apply']},files:{type:'array',items:{anyOf:[string,{type:'object'}]}},folder:string,requestId:string,ifRev:string,
+  figures:{type:'array',maxItems:26,items:{type:'object'}},board:{type:'object'},defaults:{type:'object'},offset:{type:'integer'},columnOffset:{type:'integer'}
+ }}
+}]:methods.map((name,i)=>({name:'twofig_'+name,description:help[i],inputSchema:{type:'object',properties:schemas[i],required:[[],['figure','ifRev','series'],['figure','ifRev','mode','ops']][i],additionalProperties:false}}))
 async function mcp(msg){
  const {method,id,params}=msg
  if(id===undefined)return
@@ -60,7 +70,7 @@ async function mcp(msg){
  else if(method==='ping')reply.result={}
  else if(method==='tools/list')reply.result={tools}
  else if(method==='tools/call'&&tools.some(t=>t.name===params?.name)){
-  const r=await request({method:params.name.slice(7),params:params.arguments??{}})
+  const r=headless?runProject(params.arguments,grant):await request({method:params.name.slice(7),params:params.arguments??{}})
   reply.result={content:[{type:'text',text:JSON.stringify(r)}],isError:!r.ok}
  }else reply.error={code:-32601,message:'Unknown method or tool'}
  print(reply)
@@ -68,12 +78,12 @@ async function mcp(msg){
 if(command==='init'){
  await fs.mkdir(dir,{recursive:true,mode:0o700});print({directory:dir})
 }else if(command==='describe')print(await request({method:'describe'}))
-else if(command==='mcp'||command==='call'){
+else if(command==='mcp'||command==='call'||headless){
  for await(const line of createInterface({input:process.stdin,crlfDelay:Infinity})){
   if(!line.trim())continue
   try{
    const input=JSON.parse(line.replace(/^\uFEFF/,''))
-   if(command==='mcp')await mcp(input);else print(await request(input))
-  }catch{print(command==='mcp'?{jsonrpc:'2.0',id:null,error:{code:-32700,message:'Invalid JSON'}}:fail('INVALID_JSON'))}
+   if(useMcp)await mcp(input);else print(headless?runProject(input,grant):await request(input))
+  }catch{print(useMcp?{jsonrpc:'2.0',id:null,error:{code:-32700,message:'Invalid JSON'}}:fail('INVALID_JSON'))}
  }
-}else print({usage:'node twofig.mjs init|describe|call|mcp [directory]',stdin:'call: one {"method":"describe","params":{}} per line'})
+}else print({usage:'node twofig.mjs project|project-mcp [inputDir] [--write] or init|describe|call|mcp [linkDir]',guide:'PROJECT.md',stdin:'call: one {"method":"describe","params":{}} per line'})
