@@ -142,6 +142,37 @@ try{
  await second.send('Page.reload');await wait(550);await second.ready()
  assert.deepEqual(await second.run("[series.length,notes.value,document.documentElement.dataset.theme]"),[16,'shared note','compact'])
  console.log('PASS themes, SVG identity, panel toggles, zoom, curve paging, shared notes')
+ const check=await writer.run(`(async()=>{
+  const svg=new DOMParser().parseFromString(pptVector(),'image/svg+xml').documentElement
+  const colors=[...svg.querySelectorAll('#lines [clip-path]')].slice(0,6).map(p=>p.getAttribute('stroke'))
+  const black=[...svg.querySelectorAll('text')].every(t=>t.getAttribute('fill')==='#000000')
+  await $('boardBtn').onclick()
+  $('pubSource').selectedIndex=0
+  for(let i=0;i<4;i++)$('pubAdd').click()
+  return [colors,black,svg.getAttribute('viewBox')===chart.getAttribute('viewBox'),!svg.querySelector('#tools')]
+ })()`)
+ assert.deepEqual(check,[['#E88460','#60C7AC','#15A8A4','#289BC2','#477AC2','#364C86'],true,true,true])
+ await until(()=>writer.run("!$('pubCopy').disabled"))
+ const board=await writer.run(`(async()=>{
+  await $('pubSave').onclick()
+  const frames=[...$('pubPage').querySelectorAll('[data-slot]')]
+  $('pubClose').click()
+  return [frames.length,frames[0].lastElementChild.getAttribute('width')<frames[4].lastElementChild.getAttribute('width'),book.boards.length]
+ })()`)
+ assert.deepEqual(board,[5,true,1])
+ await writer.run("document.querySelector('#tree summary .binAction').click()")
+ assert.equal(await writer.run("$('binDetail').textContent.includes('1 张拼图')"),true)
+ await writer.run("$('binConfirm').click()")
+ await wait(500)
+ await until(()=>writer.run("book.current===null&&!$('emptyState').hidden"))
+ await writer.run("$('openBin').click();$('binRows').querySelector('button').click()")
+ await wait(550);await writer.ready()
+ assert.deepEqual(await writer.run("[series.length,notes.value,book.bin.length,book.boards.length,book.figs.some(f=>f.bin)]"),[16,'shared note',0,1,false])
+ await writer.run("document.querySelector('#tree .treeEntry:last-child .binAction').click();$('binConfirm').click()")
+ await until(()=>writer.run("!!book.boards[0].bin"))
+ await writer.run("$('openBin').click();$('binRows').querySelector('button').click()")
+ await until(()=>writer.run("!book.boards[0].bin"))
+ console.log('PASS plot palette, black labels, 3+2 layout, project and board recovery')
 }finally{
  if(service)service.kill()
  if(first)await first.send('Browser.close').catch(()=>{})

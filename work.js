@@ -19,9 +19,9 @@ const idOf=(i,j)=>i+','+j
 const original=(i,j)=>source?source.columns[j+1].data[i]:j<0?i:values[i][j]
 const value=(i,j)=>data.work?.cells?.[idOf(i,j)]??original(i,j)
 // Legacy sparse exclusions remain readable. New edits group adjacent rows by reason.
-function reasonAt(i,j){
- const ranges=data.work?.ranges?.[j]
- if(!ranges)return data.work?.out?.[i+','+j]
+function reasonAt(i,j,items=data){
+ const ranges=items.work?.ranges?.[j]
+ if(!ranges)return items.work?.out?.[i+','+j]
  let lo=0,hi=ranges.length
  while(lo<hi){const m=(lo+hi)>>1;if(ranges[m][1]<i)lo=m+1;else hi=m}
  return ranges[lo]?.[0]<=i?ranges[lo][2]:undefined
@@ -38,19 +38,23 @@ function excludedRows(){
  for(const list of Object.values(data.work?.ranges||{}))for(const [a,b] of list)for(let i=a;i<=b;i++)rows.add(i)
  return [...rows].sort((a,b)=>a-b)
 }
-let fitStamp='',fitted
-function axis(k){
- if(data.work?.['axis'+k])return data.work['axis'+k]
- if(!source||!data.work?.cells)return defaults[k]
- const stamp=sourceRevision+'-'+workRevision
- if(stamp!==fitStamp){
-  fitted=defaults.map(r=>[...r])
+function fitRanges(defaults,data,series){
+  let fitted=defaults.map(r=>[...r])
   for(const [id,v] of Object.entries(data.work.cells)){
    const col=+id.split(',')[1],a=col<0||col>=series.length?0:1
    const r=fitted[a]
    r[0]=Math.min(v,r[0]);r[1]=Math.max(v,r[1])
   }
   fitted=fitted.map((r,i)=>r[0]===defaults[i][0]&&r[1]===defaults[i][1]?r:limits(r[0],r[1]))
+  return fitted
+}
+let fitStamp='',fitted
+function axis(k){
+ if(data.work?.['axis'+k])return data.work['axis'+k]
+ if(!source||!data.work?.cells)return defaults[k]
+ const stamp=sourceRevision+'-'+workRevision
+ if(stamp!==fitStamp){
+  fitted=fitRanges(defaults,data,series)
   fitStamp=stamp
  }
  return fitted[k]
@@ -107,7 +111,10 @@ const cache=[null,null]
 function geometry(j){
  const a=curve(j),stamp=[key,sourceRevision,workRevision,!!a.bridge].join(":")
  if(cache[j]?.stamp===stamp)return cache[j]
- const [xl,xh]=axis(0),[yl,yh]=axis(1),n=values.length
+ return cache[j]=buildGeometry(j,a,data,series,values.length,original,axis,stamp)
+}
+function buildGeometry(j,a,data,series,n,original,axis,stamp,visible=!isHidden(j)){
+ const [xl,xh]=axis(0),[yl,yh]=axis(1)
  const x=new Float64Array(n),y=new Float64Array(n),removed=new Uint8Array(n)
  const cells=data.work?.cells,exclusions=data.work?.out
  const large=n>2000,indices=[]
@@ -124,11 +131,11 @@ function geometry(j){
  for(let i=0;i<n;i++){
   const u=cells?.[i+','+series[j].x]??original(i,series[j].x),v=cells?.[i+','+j]??original(i,j)
   if(!Number.isFinite(u)||!Number.isFinite(v)){x[i]=y[i]=NaN;removed[i]=2;ordered=false;flush();indices.push(i);continue}
-  x[i]=104+638*((u-xl)/(xh-xl));y[i]=400-335*((v-yl)/(yh-yl))
+  x[i]=136+624*((u-xl)/(xh-xl));y[i]=381-360*((v-yl)/(yh-yl))
   if(i&&x[i]<x[i-1])ordered=false
-  if(data.work?.ranges?.[j]?reasonAt(i,j):exclusions?.[i+','+j]){removed[i]=1;flush();if(!large||i===0||removed[i-1]!==1||Math.abs(x[i]-x[indices.at(-1)])>=3)indices.push(i);continue}
+  if(data.work?.ranges?.[j]?reasonAt(i,j,data):exclusions?.[i+','+j]){removed[i]=1;flush();if(!large||i===0||removed[i-1]!==1||Math.abs(x[i]-x[indices.at(-1)])>=3)indices.push(i);continue}
   if(!large){indices.push(i);continue}
-  const column=Math.max(102,Math.min(744,Math.floor(x[i])))
+  const column=Math.max(134,Math.min(762,Math.floor(x[i])))
   if(first<0||column!==bucket){flush();first=min=max=i;bucket=column}
   if(y[i]<y[min])min=i
   if(y[i]>y[max])max=i
@@ -136,7 +143,7 @@ function geometry(j){
  }
  flush()
  function point(i){
-  return {i,j,id:idOf(i,j),x:x[i],y:y[i],visible:!isHidden(j)&&x[i]>=103.9999&&x[i]<=742.0001&&y[i]>=64.9999&&y[i]<=400.0001}
+  return {i,j,id:idOf(i,j),x:x[i],y:y[i],visible:visible&&x[i]>=135.9999&&x[i]<=760.0001&&y[i]>=20.9999&&y[i]<=381.0001}
  }
  const singles=[]
  let single=-1
@@ -166,7 +173,7 @@ function geometry(j){
    for(;i>=0&&i<n;i+=step){
     const dx=(x[i]-pt.x)**2
     if(ordered&&dx>best)break
-    if(removed[i]||x[i]<104||x[i]>742||y[i]<65||y[i]>400)continue
+    if(removed[i]||x[i]<136||x[i]>760||y[i]<21||y[i]>381)continue
     const d=dx+(y[i]-pt.y)**2
     if(d<best){best=d;index=i}
    }
@@ -174,44 +181,35 @@ function geometry(j){
   scan(start,1);if(ordered)scan(start-1,-1)
   return index<0?null:point(index)
  }
- return cache[j]={stamp,x,y,removed,point,trace,nearest,singles,singleSet:new Set(singles),d:trace(false),sample:indices.map(point)}
-}
-function fullVector(svg){
- for(let j=0;j<series.length;j++){
-  if(isHidden(j))continue
-  const g=geometry(j),a=curve(j)
-  if(a.mode!=='points')svg.querySelector('[data-line="'+j+'"]').setAttribute('d',g.trace(true))
-  if(!a.dots&&a.mode!=='points')continue
-  const group=svg.querySelector('#symbols g')
-  group.querySelectorAll('[data-dot="'+j+'"]').forEach(el=>el.remove())
-  let d=''
-  const r=a.radius||3
-  for(let i=0;i<values.length;i++){
-   if(g.removed[i])continue
-   const x=g.x[i],y=g.y[i]
-   if(x<104||x>742||y<65||y>400)continue
-   d+='M'+(x-r)+' '+y+'a'+r+' '+r+' 0 1 0 '+2*r+' 0a'+r+' '+r+' 0 1 0 '+(-2*r)+' 0'
-  }
-  svgNode('path',{d,fill:a.lineColor||colors[j]},group)
- }
+ return {stamp,x,y,removed,point,trace,nearest,singles,singleSet:new Set(singles),d:trace(false),sample:indices.map(point)}
 }
 function renderWork(){
- tools.replaceChildren();$('symbols').replaceChildren()
- const [xl,xh]=axis(0),[yl,yh]=axis(1)
+ tools.replaceChildren()
+ drawPlot($,data,initial,series,colors,source,axis,geometry,isHidden,true)
+ for(const [k,d] of ['M136 381H760','M136 21V381'].entries())svgNode('path',{d,fill:'none',stroke:'transparent','stroke-width':12,'data-axis':k})
+ if(values.length<=2000)for(const el of [...tools.querySelectorAll('[data-point]')])tools.append(el)
+ if(boxing)svgNode('rect',{x:136,y:21,width:624,height:360,fill:'transparent',cursor:'crosshair','data-box':1})
+ renderSheet();showSelection()
+}
+function drawPlot($,data,initial,series,colors,source,axis,geometry,isHidden,interactive){
+ $('symbols').replaceChildren()
+ const curve=j=>data[legendStart+j]
  const lineNodes=$('lines').children
+ lineNodes[0].setAttribute('d','M136 21V381H760V21Z')
+ lineNodes[0].setAttribute('stroke-width',2.4)
+ lineNodes[0].setAttribute('stroke','#334C5B')
  for(let i=0;i<6;i++)lineNodes[i+1].setAttribute('d','')
  for(let k=0;k<2;k++){
   const [lo,hi,n]=axis(k)
   for(let i=0;i<=Math.max(5,n);i++){
-   const a=data[i*2+k],x=k?72:104+638*i/n,y=k?400-335*i/n:424
-   const label=i<=5?$('labels').children[i*2+k]:svgNode('text',{x,y,fill:data[k].c,'font-size':data[k].s,'text-anchor':'middle','dominant-baseline':'central','data-axis':k},$('labels'))
+   const a=data[i*2+k],x=k?127:136+624*i/n,y=k?381-360*i/n:404
+   const label=i<=5?$('labels').children[i*2+k]:svgNode('text',{x,y,fill:data[k].c,'font-size':data[k].s,'font-weight':data[k].b?700:400,'text-anchor':k?'end':'middle','dominant-baseline':'central','data-axis':k},$('labels'))
    if(i>n){label.setAttribute('display','none');continue}
    if(source||data.work?.['axis'+k]){
     const tx=x+(i<=5?a.x-initial[i*2+k].x:0),ty=y+(i<=5?a.y-initial[i*2+k].y:0)
     label.setAttribute('x',tx);label.setAttribute('y',ty)
     label.textContent=i<=5&&a.t!==a.orig?a.t:fmt(lo+(hi-lo)*i/n)
    }
-   svgNode('path',{d:k?'M104 '+y+'h-7':'M'+x+' 400v7',stroke:'#192330','stroke-width':1.6},$('symbols'))
   }
  }
  // Ticks extend outside the plot; only the actual curves and markers are clipped.
@@ -220,38 +218,39 @@ function renderWork(){
  for(let j=0;j<series.length;j++){
   const a=curve(j),color=a.lineColor||colors[j],line=$('lines').querySelector('[data-line="'+j+'"]')
   const g=geometry(j),d=g.d
-  line.nextElementSibling.setAttribute('d','M'+(a.x-99)+' '+a.y+'h40')
-  coords[j]=g.sample
+  const legend=$('labels').children[legendStart+j]
+  const left=a.x-(legend?.getComputedTextLength()||0)/2-34
+  line.nextElementSibling.setAttribute('d','M'+left+' '+a.y+'h21')
+  if(interactive)coords[j]=g.sample
   if(!isHidden(j)&&!a.dots&&a.mode!=='points')for(const i of g.singles){
-   svgNode('circle',{cx:g.x[i],cy:g.y[i],r:a.radius||3,fill:color,'data-single':j},markers)
+   svgNode('circle',{cx:g.x[i],cy:g.y[i],r:a.radius||10,fill:color,'data-single':j},markers)
   }
   if(!isHidden(j)&&(a.dots||a.mode==='points'))for(const pt of g.sample){
-   if(pt.x>=104&&pt.x<=742&&pt.y>=65&&pt.y<=400&&!g.removed[pt.i])svgNode('circle',{cx:pt.x,cy:pt.y,r:a.radius||3,fill:color,'data-dot':j},markers)
+   if(pt.x>=136&&pt.x<=760&&pt.y>=21&&pt.y<=381&&!g.removed[pt.i])svgNode('circle',{cx:pt.x,cy:pt.y,r:a.radius||10,fill:color,'data-dot':j},markers)
   }
   line.setAttribute('clip-path','url(#plotClip)')
   line.setAttribute('d',a.mode==='points'?'':d)
   for(const p of [line,line.nextElementSibling]){
-   p.setAttribute('stroke-width',a.width||3)
+   p.setAttribute('stroke',color)
+   if(isHidden(j)||p!==line&&data.work?.hideLegend)p.setAttribute('display','none');else p.removeAttribute('display')
+   p.setAttribute('stroke-width',a.width||4.7)
    p.setAttribute('stroke-dasharray',a.mode==='dash'?'9 6':'none')
   }
   if(!isHidden(j)){
-   if(a.mode==='points'||a.dots){
-    for(const offset of [-14,0,14])svgNode('circle',{cx:a.x-79+offset,cy:a.y,r:a.radius||3,fill:color},$('symbols'))
+   if(!data.work?.hideLegend&&(a.mode==='points'||a.dots)){
+    for(const offset of [10.5])svgNode('circle',{cx:left+offset,cy:a.y,r:a.radius||10,fill:color},$('symbols'))
    }
    line.nextElementSibling.setAttribute('opacity',a.mode==='points'?0:1)
+   if(!interactive)continue
    svgNode('path',{d,stroke:'transparent',fill:'none','stroke-width':13,'clip-path':'url(#plotClip)','data-series':j})
    let lastMark=-Infinity
-   for(const pt of coords[j])if(pt.x>=104&&pt.x<=742&&pt.y>=65&&pt.y<=400&&(values.length<=2000||g.removed[pt.i]||g.singles.length&&g.singleSet.has(pt.i))){
+   for(const pt of coords[j])if(pt.x>=136&&pt.x<=760&&pt.y>=21&&pt.y<=381&&(values.length<=2000||g.removed[pt.i]||g.singles.length&&g.singleSet.has(pt.i))){
     const removed=out(pt.id)
     if(removed&&values.length>2000){if(Math.abs(pt.x-lastMark)<3)continue;lastMark=pt.x}
     svgNode('circle',{cx:pt.x,cy:pt.y,r:removed?4.5:4,fill:removed?'white':'transparent',stroke:removed?'#bc4141':'none','stroke-width':2,'data-point':pt.id})
    }
   }
  }
- for(const [k,d] of ['M104 400H742','M104 65V400'].entries())svgNode('path',{d,fill:'none',stroke:'transparent','stroke-width':12,'data-axis':k})
- if(values.length<=2000)for(const el of [...tools.querySelectorAll('[data-point]')])tools.append(el)
- if(boxing)svgNode('rect',{x:104,y:65,width:638,height:335,fill:'transparent',cursor:'crosshair','data-box':1})
- renderSheet();showSelection()
 }
 let selectedIds=new Set(),filtered=null,windowStart=-1,windowEnd=-1,frame=0
 const sheet=$('sheet'),rowHeight=26
@@ -503,7 +502,7 @@ function linePanel(p,anchor){
   closePanel()
  })
  $('px').parentElement.firstChild.textContent='X'+(series.filter(s=>s.x===series[j].x).length>1?'（多线共用）':'');$('px').value=value(i,series[j].x);$('py').value=value(i,j)
- $('lc').value=a.lineColor||colors[j];$('lw').value=a.width||3;$('lr').value=a.radius||3;$('lm').value=a.mode||'line'
+ $('lc').value=a.lineColor||colors[j];$('lw').value=a.width||4.7;$('lr').value=a.radius||10;$('lm').value=a.mode||'line'
  $('dots').checked=!!a.dots;$('bridge').checked=!!a.bridge
  $('px').readOnly=$('py').readOnly=raw
  $('omit').textContent=removed?'恢复点':'排除点'
@@ -545,8 +544,8 @@ function bounds(e){
 chart.addEventListener('pointermove',e=>{
  if(yDrag){
   if(Math.abs(e.clientY-yDrag.anchor.y)<3&&!yDrag.moved)return
-  const y=Math.max(65,Math.min(400,localPoint(e).y)),[lo,hi]=axis(1)
-  yDrag.moved=true;yDrag.v=lo+(400-y)/335*(hi-lo)
+  const y=Math.max(21,Math.min(381,localPoint(e).y)),[lo,hi]=axis(1)
+  yDrag.moved=true;yDrag.v=lo+(381-y)/360*(hi-lo)
   yDrag.ghost.setAttribute('cy',y);notify('工作值 Y = '+yDrag.v+' · 松开应用，Esc 取消')
   return
  }
@@ -564,7 +563,7 @@ chart.addEventListener('pointerup',e=>{
  selection=[]
  for(let j=0;j<series.length;j++)if(!isHidden(j)){
   const g=cache[j]
-  for(let i=0;i<values.length;i++)if(g.x[i]>=Math.max(104,x)&&g.x[i]<=Math.min(742,x+width)&&g.y[i]>=Math.max(65,y)&&g.y[i]<=Math.min(400,y+height))selection.push(idOf(i,j))
+  for(let i=0;i<values.length;i++)if(g.x[i]>=Math.max(136,x)&&g.x[i]<=Math.min(760,x+width)&&g.y[i]>=Math.max(21,y)&&g.y[i]<=Math.min(381,y+height))selection.push(idOf(i,j))
  }
  setMode(false)
  if(selection.length)exclusionPanel(selection,{x:e.clientX,y:e.clientY});else notify('框内没有数据点')
@@ -582,6 +581,312 @@ startWorkspace()
 chart.addEventListener('pointermove',e=>{
  const {x,y}=localPoint(e)
  const coord=(k,t)=>{const [lo,hi]=axis(k);return String(+((hi-lo)*t+lo).toPrecision(6))}
- $('cursorInfo').textContent=x>=104&&x<=742&&y>=65&&y<=400?'X  '+coord(0,(x-104)/638)+'     Y  '+coord(1,(400-y)/335):''
+ $('cursorInfo').textContent=x>=136&&x<=760&&y>=21&&y<=381?'X  '+coord(0,(x-136)/624)+'     Y  '+coord(1,(381-y)/360):''
 })
 chart.addEventListener('pointerleave',()=>{$('cursorInfo').textContent=''})
+
+// A board refers to figures, never to a second set of plotted data.
+{
+ $('houseStyle').onclick=()=>{
+  finish()
+  commit(w=>{
+   data.forEach((a,i)=>{
+    a.b=true;a.s=i<12?35:i<14?40:32;a.c='#000000'
+    if(i>=15&&i<15+series.length){
+     a.lineColor=defaultColor(i-15);a.width=4.7;a.radius=10
+    }
+   })
+   layoutLegend(data,series.length)
+   sel=-1
+  })
+ }
+ for(const [id,field] of [['legendVisible','hideLegend'],['titleVisible','hideTitle']]){
+  $(id).onchange=()=>commit(w=>{if($(id).checked)delete w[field];else w[field]=true;sel=-1})
+ }
+ const dlg=$('publish'),page=$('pubPage'),status=$('pubStatus'),list=$('pubList'),sourceList=$('pubSource')
+ const fields={pubName:'name',pubNote:'note',pubWidth:'width',pubCols:'cols',pubGX:'gx',pubGY:'gy',pubNumber:'number'}
+ let layout,index=0,history=[],dirty=false,serial=0,ready=false,lastId='',dragging=null
+ const cache=new Map(),images=new Map()
+ const find=id=>book.figs.find(f=>f.id===id)
+ const panel=id=>({id,focus:id===book.current?soloIndex:null})
+ const itemName=p=>p.photo?p.name:p.blank?'空位':find(p.id)?titleOf(find(p.id)):'原图缺失'
+ const error=e=>status.textContent=e.message==='STALE_REVISION'?'其他窗口修改了项目，请先核对版本。':e.message
+ const keyFor=p=>JSON.stringify([p.id,p.focus,p.photo])
+ const hint='拖动面板交换位置，双击打开原图。可粘贴照片。'
+ function select(i){
+  index=Math.max(0,Math.min(i,layout.items.length-1))
+  const p=layout.items[index]
+  $('pubPanel').hidden=!p
+  if(!p)return
+  $('pubSelected').textContent=(index+1)+' / '+layout.items.length+'　'+itemName(p)+(p.focus!=null?' · 单看':'')
+  $('pubEdit').disabled=p.id==null||!!find(p.id)?.bin
+  $('pubPrev').disabled=!index;$('pubNext').disabled=index===layout.items.length-1
+  page.querySelectorAll('[data-slot]').forEach(el=>el.classList.toggle('chosen',+el.dataset.slot===index))
+ }
+ function options(){
+  list.replaceChildren(new Option('＋ 新建拼图',''))
+  for(const b of book.boards||[])if(!b.bin)list.add(new Option(b.name,b.uid))
+  list.value=layout.uid
+ }
+ function sync(){
+  for(const [id,k] of Object.entries(fields))$(id).value=layout[k]
+  $('pubUndo').disabled=!history.length
+  $('pubSave').textContent=dirty?'保存拼图 *':'保存拼图'
+ }
+ function load(id){
+  const saved=book.boards?.find(b=>!b.bin&&b.uid===id)
+  layout=saved?structuredClone(saved):{folder:find(book.current)?.folder??Math.max(0,book.folders.findIndex((_,i)=>!inBin(i))),uid:'',name:'拼图 '+((book.boards?.length||0)+1),width:180,cols:0,gx:2,gy:2,number:'a',note:'',items:book.current===null?[]:[panel(book.current)]}
+  lastId=layout.uid;index=0;history=[];dirty=false;cache.clear();images.clear()
+  options();sync();render()
+ }
+ function editLayout(fn){
+  history.push([structuredClone(layout),index]);if(history.length>30)history.shift()
+  fn();dirty=true;sync();render()
+ }
+ function add(p){
+  if(layout.items.length>=26){status.textContent='一张拼图最多放 26 个面板';return}
+  editLayout(()=>{layout.items.push(p);index=layout.items.length-1})
+ }
+ function swap(i){
+  if(i<0||i>=layout.items.length||i===index)return
+  editLayout(()=>{const a=layout.items;[a[i],a[index]]=[a[index],a[i]];index=i})
+ }
+ // Render inactive figures in detached groups through the same plot renderer.
+ async function plot(p){
+  const f=find(p.id)
+  if(!f)throw Error('找不到原图，请替换此面板')
+  const k=baseKey+f.id,plan=await prepareFigure(f),src=plan.source,n=src?.columns[0].data.length??demoRows.length
+  const record=await stateStore.load(k,read(k)||'{}',f.model)
+  if(k===key&&record.rev!==stateStore.rev)throw Error('当前图已在其他页面更改，请重新载入工作台')
+  if(k===key&&p.focus===soloIndex)return cleanVector(chart,true)
+  const items=readFigure(k,plan.labels,n,record.delta),links=plan.links
+  if(p.focus!=null&&!links[p.focus])throw Error('单看曲线已失效，请替换此面板')
+  const ranges=src&&items.work?.cells?fitRanges(plan.ranges,items,links):plan.ranges
+  const extent=i=>items.work?.['axis'+i]||ranges[i]
+  const original=(i,j)=>src?src.columns[j+1].data[i]:j<0?i:demoRows[i][j]
+  const hidden=j=>p.focus==null?!!items[15+j].hidden:p.focus!==j
+  const svg=chart.cloneNode(false);svg.removeAttribute('id')
+  svg.append(chart.firstElementChild.cloneNode(true),chart.querySelector('defs').cloneNode(true))
+  const groups={}
+  for(const id of ['lines','symbols','labels'])groups[id]=svgNode('g',{id},svg)
+  const c=[]
+  for(let j=0;j<7;j++)svgNode('path',{fill:'none'},groups.lines)
+  links.forEach((_,j)=>{
+   c.push(defaultColor(j))
+   svgNode('path',{'data-line':j,fill:'none'},groups.lines)
+   svgNode('path',{fill:'none'},groups.lines)
+  })
+  drawLabels(groups.labels,items,links,-1,hidden)
+  const measure=document.createElement('div')
+  measure.style.cssText='position:fixed;left:-2000px;top:0;width:800px;visibility:hidden'
+  document.body.append(measure);measure.append(svg)
+  try{
+  drawPlot(id=>groups[id],items,plan.labels,links,c,src,extent,j=>buildGeometry(j,items[15+j],items,links,n,original,extent,null,!hidden(j)),hidden,false)
+  return cleanVector(svg,true)
+  }finally{measure.remove()}
+ }
+ async function photo(p){
+  const bytes=images.get(p.photo)||await bytesFor(p.photo)
+  if(!bytes||await digest(bytes)!==p.photo||!['image/jpeg','image/png','image/webp'].includes(p.type))throw Error('照片缺失或校验失败')
+  const reader=new FileReader()
+  const url=await new Promise((resolve,reject)=>{reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('照片读取失败'));reader.readAsDataURL(new Blob([bytes],{type:p.type}))})
+  const img=new Image();img.src=url;await img.decode()
+  return url
+ }
+// Expand the plot area in short final rows. Fonts, points and stroke widths stay constant.
+ function widen(svg,extra){
+  if(extra<=0)return
+  const offset=x=>(x-136)*extra/624
+  svg.querySelector('rect').setAttribute('width',800+extra)
+  svg.querySelector('clipPath rect').setAttribute('width',624+extra)
+  const paths=svg.querySelector('#lines').children
+  paths[0].setAttribute('d','M136 21V381H'+(760+extra)+'V21Z')
+  for(const el of [...paths].slice(1)){
+   if(el.hasAttribute('clip-path')){
+    el.setAttribute('d',el.getAttribute('d').replace(/([ML])([-+\d.eE]+)/g,(_,cmd,x)=>cmd+(+x+offset(+x))))
+   }else el.setAttribute('transform','translate('+extra/2+' 0)')
+  }
+  for(const el of svg.querySelectorAll('#symbols circle')){
+   const x=+el.getAttribute('cx')
+   el.setAttribute('cx',x+(el.closest('[clip-path]')?offset(x):extra/2))
+  }
+  for(const el of svg.querySelectorAll('text')){
+   const i=el.dataset.i==null?-1:+el.dataset.i,x=+el.getAttribute('x')
+   if(i===13||i>=0&&i<12&&i%2||el.dataset.axis==='1')continue
+   const shift=i>=12&&i<=14||el.dataset.legend?extra/2:offset(x)
+   el.setAttribute('transform','translate('+shift+' 0) '+(el.getAttribute('transform')||''))
+  }
+ }
+ function label(i){
+  const format=layout.number
+  if(format==='无')return ''
+  const letter=String.fromCharCode((format.includes('A')?65:97)+i)
+  return format.includes('(')?'('+letter+')':letter
+ }
+ function output(on){
+  ready=on
+  for(const id of ['pubSvg','pubPrint','pubCopy'])$(id).disabled=!on
+ }
+ async function render(){
+  const token=++serial,{items,width,gx,gy}=layout,n=items.length
+  const cols=Math.min(n||1,layout.cols||(n<=4?2:n<=9?3:4))
+  const base=(width-gx*(cols-1))/cols,h=base*5/8,rows=Math.ceil(n/cols),height=rows*(h+gy)-gy
+  output(false);page.replaceChildren();select(index)
+  $('pubDims').textContent=n?width+' × '+(+height.toFixed(2))+' mm · '+cols+' × '+rows:''
+  if(!n||base<25){status.textContent=n?'每格宽度不足 25 mm，请减少列数或间距':'选择项目图并点击添加';return}
+  status.textContent='正在排版…'
+  const svg=document.createElementNS(ns,'svg')
+  for(const [k,v] of Object.entries({viewBox:'0 0 '+width+' '+height,width:width+'mm',height:height+'mm'}))svg.setAttribute(k,v)
+  svgNode('rect',{width,height,fill:'white'},svg)
+  const used=new Set(items.map(keyFor))
+  for(const k of cache.keys())if(!used.has(k))cache.delete(k)
+  try{
+   for(const [i,p] of items.entries()){
+    const left=n-Math.floor(i/cols)*cols
+    const count=layout.cols||left>=cols?cols:left
+    const w=(width-gx*(count-1))/count
+    const x=i%cols*(w+gx),y=Math.floor(i/cols)*(h+gy)
+    const g=svgNode('g',{transform:'translate('+x+' '+y+')','data-slot':i},svg)
+    svgNode('rect',{width:w,height:h,fill:'white'},g)
+    if(!p.blank){
+     const id=keyFor(p)
+     if(!cache.has(id)){
+      const value=await (p.photo?photo(p):plot(p))
+      if(token!==serial)return
+      cache.set(id,value)
+     }
+     if(p.photo)svgNode('image',{href:cache.get(id),width:w,height:h,preserveAspectRatio:'xMidYMid meet'},g)
+     else{
+      const panel=cache.get(id).cloneNode(true)
+      widen(panel,800*(w/base-1))
+      panel.querySelectorAll('*').forEach(el=>{for(const attr of [...el.attributes])if(attr.name.startsWith('data-'))el.removeAttribute(attr.name)})
+      panel.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'))
+      panel.querySelector('clipPath').id='boardClip'+i
+      panel.querySelectorAll('[clip-path]').forEach(el=>el.setAttribute('clip-path','url(#boardClip'+i+')'))
+      const inner=svgNode('g',{transform:'scale('+base/800+') translate(0 10)','font-family':panel.getAttribute('font-family')},g)
+      inner.append(...panel.childNodes)
+     }
+    }
+    const tag=label(i)
+    if(tag)svgNode('text',{x:base*.011,y:base*.055,'font-size':base*.058,'font-family':'Arial','font-weight':700,fill:'#000000'},g).textContent=tag
+    svgNode('rect',{width:w,height:h,fill:'transparent',class:'slotBorder'},g)
+   }
+   page.style.aspectRatio=width+'/'+height
+   page.style.maxWidth='calc((90dvh - 112px) * '+width/height+')'
+   page.append(svg);select(index);output(true)
+   status.textContent=items.some(p=>p.blank)?'空位将保留在成图中。'+hint:hint
+  }catch(e){if(token===serial)error(e)}
+ }
+ function vector(){
+  if(!ready)throw Error('请等待预览')
+  const svg=page.firstElementChild.cloneNode(true)
+  svg.querySelectorAll('.slotBorder').forEach(el=>el.remove())
+  svg.querySelectorAll('[data-slot]').forEach(el=>{el.removeAttribute('class');el.removeAttribute('data-slot')})
+  return svg
+ }
+ function exportText(){return new XMLSerializer().serializeToString(vector())}
+ $('pubCopy').onclick=async()=>{
+  try{
+   const type='image/svg+xml'
+   await navigator.clipboard.write([new ClipboardItem({[type]:new Blob([exportText()],{type})})])
+   status.textContent='已复制整张拼图，可粘贴到 PPT'
+  }catch{status.textContent='无法访问矢量剪贴板，可导出 SVG 后插入 PPT'}
+ }
+ $('pubSvg').onclick=()=>{
+  const link=document.createElement('a')
+  link.href=URL.createObjectURL(new Blob([exportText()],{type:'image/svg+xml'}))
+  link.download=(layout.name||'TwoFig')+'.svg';link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+ }
+ $('pubPrint').onclick=()=>{
+  const svg=vector(),style=document.createElement('style'),host=document.createElement('div')
+  style.textContent='@page{size:'+svg.getAttribute('width')+' '+svg.getAttribute('height')+';margin:0}'
+  host.id='printBoard';host.append(svg);document.body.append(host,style)
+  try{window.print()}finally{style.remove();host.remove()}
+ }
+ function allowDiscard(){return !dirty||confirm('拼图还有未保存的调整。放弃这些调整？')}
+ dlg.oncancel=e=>{if(!allowDiscard())e.preventDefault()}
+ dlg.onclose=()=>{serial++;page.replaceChildren();cache.clear();images.clear();dirty=false}
+ $('pubClose').onclick=()=>{if(allowDiscard())dlg.close()}
+ $('boardBtn').onclick=async id=>{
+  finish()
+  if(!await stateStore.drain()||unsaved.size||stateStore.dirty||missingSource&&book.current!==null)return notify('请先保存或重新载入当前图')
+  sourceList.replaceChildren()
+  for(const f of book.figs)if(!f.bin)sourceList.add(new Option(book.folders[f.folder]+' / '+titleOf(f),f.id))
+  sourceList.value=book.current??''
+  $('pubAdd').disabled=$('pubSwap').disabled=!sourceList.options.length
+  dlg.showModal();load(typeof id==='string'?id:lastId||book.lastBoard)
+ }
+ list.onchange=()=>{if(allowDiscard())load(list.value);else list.value=layout.uid}
+ $('pubSave').onclick=async()=>{
+  if(inBin(layout.folder)){status.textContent='请先恢复或新建所属项目';return}
+  if(!ready){status.textContent='预览未完成，请检查原图和排版';return}
+  if(!layout.items.length||!layout.name.trim()){status.textContent='请填写拼图名称并添加面板';return}
+  dlg.inert=true
+  try{
+   if(!await stateStore.drain()||unsaved.size)throw Error('还有未保存的图件修改')
+   const saved=structuredClone(layout)
+   saved.uid||=crypto.randomUUID();saved.folder??=0
+   for(const p of saved.items)if(p.photo&&images.has(p.photo))await bytesFor(p.photo,images.get(p.photo))
+   const updated={...book,lastBoard:saved.uid,boards:[...(book.boards||[]).filter(b=>b.uid!==saved.uid),saved]}
+   await commitBook(updated);drawTree();layout=saved;lastId=saved.uid;dirty=false;history=[];options();sync()
+   status.textContent='拼图已保存 · 项目图引用原始图件'
+  }catch(e){error(e)}finally{dlg.inert=false}
+ }
+ $('pubRefresh').onclick=()=>{cache.clear();render()}
+ $('pubAdd').onclick=()=>add(panel(sourceList.value))
+ $('pubBlank').onclick=()=>add({blank:true})
+ $('pubPrev').onclick=()=>swap(index-1)
+ $('pubNext').onclick=()=>swap(index+1)
+ $('pubSwap').onclick=()=>editLayout(()=>layout.items[index]=panel(sourceList.value))
+ $('pubRemove').onclick=()=>editLayout(()=>layout.items.splice(index,1))
+ $('pubUndo').onclick=()=>{if(history.length){[layout,index]=history.pop();dirty=true;sync();render()}}
+ $('pubEdit').onclick=async()=>{
+  const f=find(layout.items[index]?.id)
+  if(!f||f.bin)return
+  if(dirty){await $('pubSave').onclick();if(dirty)return}
+  dlg.close();await switchFig(f)
+ }
+ for(const [id,k] of Object.entries(fields)){
+  const el=$(id)
+  el.onchange=()=>{
+   if(!el.checkValidity()||el.type==='number'&&!el.value){sync();return}
+   const v=el.type==='number'||k==='cols'?+el.value:el.value
+   if(layout[k]!==v)editLayout(()=>layout[k]=v)
+  }
+ }
+ $('pubPhoto').onclick=()=>$('pubFile').click()
+ async function addPhotos(files){
+  try{
+   for(const file of files){
+    if(!['image/png','image/jpeg','image/webp'].includes(file.type))continue
+    if(layout.items.length>=26)throw Error('最多 26 个面板')
+    const bytes=await file.arrayBuffer(),hash=await digest(bytes)
+    if(!dlg.open)return
+    images.set(hash,bytes);add({photo:hash,type:file.type,name:file.name})
+   }
+  }catch(e){error(e)}
+ }
+ $('pubFile').onchange=e=>{addPhotos([...e.target.files]);e.target.value=''}
+ dlg.onpaste=e=>{if(e.clipboardData.files.length){e.preventDefault();addPhotos([...e.clipboardData.files])}}
+ const slot=el=>el?.closest('[data-slot]')?.dataset.slot
+ page.onpointerdown=e=>{
+  const i=slot(e.target)
+  if(i==null||e.button!==0)return
+  select(+i);dragging=e.pointerId
+ }
+ page.onpointerover=e=>{
+  if(dragging===e.pointerId&&e.buttons===1){
+   page.querySelector('.target')?.classList.remove('target')
+   e.target.closest('[data-slot]')?.classList.add('target')
+  }
+ }
+ dlg.addEventListener('pointerup',e=>{
+  if(dragging!==e.pointerId)return
+  dragging=null;page.querySelector('.target')?.classList.remove('target')
+  const i=slot(document.elementFromPoint(e.clientX,e.clientY))
+  if(i!=null)swap(+i)
+ })
+ page.ondblclick=()=>{if(!$('pubEdit').disabled)$('pubEdit').click()}
+ window.addEventListener('beforeunload',e=>{if(dlg.open&&dirty){e.preventDefault();e.returnValue=''}})
+}

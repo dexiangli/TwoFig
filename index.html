@@ -8,7 +8,7 @@
  <button id="createFig" title="新图" aria-label="新图" class=""><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5z M14 3v6h5 M9 14h6m-3-3v6"/></svg><span>新图</span></button><i></i>
  <button id="undo" title="撤销" aria-label="撤销" class=""><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5 3 11l6 6 M3 11h12q6 0 6 7"/></svg><span>撤销</span></button><button id="redo" title="重做" aria-label="重做" class=""><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5 6 6-6 6 M21 11H9q-6 0-6 7"/></svg><span>重做</span></button>
  <span class="space"></span>
- <button id="previewBtn" title="预览 PPT" aria-label="预览 PPT" class=""><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 4h20v13H2z M12 17v4m-4 0h8 M6 13l4-4 3 2 4-4"/></svg><span>预览 PPT</span></button><button id="copyPpt" title="复制 PPT 矢量图" aria-label="复制 PPT 矢量图" class="primary"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 8h13v13H8z M16 5V3H3v13h2"/></svg><span>复制 PPT 矢量图</span></button>
+ <button id="boardBtn" title="拼图" aria-label="拼图"><svg class="ico" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span>拼图</span></button><button id="previewBtn" title="预览 PPT" aria-label="预览 PPT" class=""><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 4h20v13H2z M12 17v4m-4 0h8 M6 13l4-4 3 2 4-4"/></svg><span>预览 PPT</span></button><button id="copyPpt" title="复制 PPT 矢量图" aria-label="复制 PPT 矢量图" class="primary"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 8h13v13H8z M16 5V3H3v13h2"/></svg><span>复制 PPT 矢量图</span></button>
  <i></i><button id="themeBtn" popovertarget="themes" title="界面风格" aria-label="界面风格"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h18v18H3zM3 8h18M9 8v13"/></svg><span>风格 ▾</span></button>
  <div id="themes" popover role="group" aria-label="界面风格">
   <b>界面风格</b>
@@ -23,7 +23,7 @@
 </header>
 <main>
 <aside id="library">
- <div class="bar"><b>项目管理器</b><span class="space"></span><button id="newFolder" title="新建文件夹" aria-label="新建文件夹" class="iconOnly"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 6h8l2 2h10v12H2z M9 14h6m-3-3v6"/></svg><span>新建文件夹</span></button><button id="hideLibrary" title="收起项目栏" aria-label="收起项目栏" class="iconOnly"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3z M9 4v16"/></svg><span>收起项目栏</span></button></div>
+ <div class="bar"><b>项目管理器</b><span class="space"></span><button id="openBin" aria-label="回收站" title="回收站"><svg class="ico" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg></button><button id="newFolder" title="新建文件夹" aria-label="新建文件夹" class="iconOnly"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 6h8l2 2h10v12H2z M9 14h6m-3-3v6"/></svg><span>新建文件夹</span></button><button id="hideLibrary" title="收起项目栏" aria-label="收起项目栏" class="iconOnly"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3z M9 4v16"/></svg><span>收起项目栏</span></button></div>
  <label class="search"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M10 3a7 7 0 1 0 .01 0M15 15l6 6"/></svg><input id="search" type="search" placeholder="搜索图名或备注" aria-label="搜索图名和备注"></label>
  <div class="files"><div id="tree"></div><button class="tree" id="goTable"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3z M3 9h18M3 14h18M9 4v16M15 4v16"/></svg>工作表 1</button></div>
  <div class="leftBottom">
@@ -33,7 +33,7 @@
   <details id="aiOptions"><summary>AI 连接与权限</summary><p><label><input id="allowWrite" type="checkbox"> 允许修改当前图</label></p><small>切图或刷新后权限关闭。AI 修改可整批撤销。</small><div id="bridgeControls"></div><small>默认只读摘要。勾选后，页面接口可按范围返回数值，每次最多 50 行，本页累计 2000 行。不会自动外发。</small><p><label><input type="checkbox" id="allowRows"> 允许明细查询</label></p></details>
  </div>
 </aside>
-<section>
+<div id="emptyState" hidden><b>暂无图件</b><div><button class="primary" id="emptyImport">导入数据</button> <button id="emptyRestore">从回收站恢复</button></div></div><section>
  <div class="bar tools">
   <button id="toggle" title="展开项目栏" aria-label="展开项目栏" class="iconOnly"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3z M9 4v16"/></svg><span>展开项目栏</span></button>
   <button id="rename" aria-label="修改图名"></button><input id="figName" aria-label="图名" maxlength="120" hidden>
@@ -42,7 +42,7 @@
   <i></i><button id="minus" title="缩小">−</button><button id="zoomReset" title="重置缩放">100%</button><button id="plus" title="放大">+</button><button id="fit" title="适应画布" aria-label="适应画布" class="iconOnly"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5M8 9h8v6H8z"/></svg><span>适应画布</span></button>
   <button id="toggleSide" title="属性栏" aria-label="属性栏" class="iconOnly"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3z M15 4v16"/></svg><span>属性栏</span></button>
  </div>
-<div id="stage"><button class="edgeTab" id="leftTab" aria-controls="library"></button><button class="edgeTab" id="rightTab" aria-controls="properties"></button><div id="paper"><svg xmlns="http://www.w3.org/2000/svg" id="chart" viewBox="0 0 800 480" font-family="Arial, Microsoft YaHei, sans-serif"><rect width="800" height="480" fill="white"/><defs><clipPath id="plotClip"><rect x="104" y="65" width="638" height="335"/></clipPath></defs><g id="lines"></g><g id="symbols" clip-path="url(#plotClip)"></g><g id="labels"></g><g id="tools"></g></svg><button id="grip" hidden title="按住拖动文本框">✥ 移动</button><input id="editor" aria-label="图中文字" hidden autocomplete="off"></div></div>
+<div id="stage"><button class="edgeTab" id="leftTab" aria-controls="library"></button><button class="edgeTab" id="rightTab" aria-controls="properties"></button><div id="paper"><svg xmlns="http://www.w3.org/2000/svg" id="chart" viewBox="0 -10 800 500" font-family="Arial, Microsoft YaHei, sans-serif"><rect y="-10" width="800" height="500" fill="white"/><defs><clipPath id="plotClip"><rect x="136" y="21" width="624" height="360"/></clipPath></defs><g id="lines"></g><g id="symbols" clip-path="url(#plotClip)"></g><g id="labels"></g><g id="tools"></g></svg><button id="grip" hidden title="按住拖动文本框">✥ 移动</button><input id="editor" aria-label="图中文字" hidden autocomplete="off"></div></div>
 
 <div class="bar sheetBar">
  <svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3z M3 9h18M3 14h18M9 4v16M15 4v16"/></svg><b>工作表 1</b><small id="counts"></small><span class="space"></span><button id="raw">原始快照</button><button id="excluded">已排除</button><button id="restoreAll" hidden>全部恢复</button><i></i><button id="ratio">放大表</button><button id="fold" title="收起工作表">收起</button>
@@ -53,6 +53,7 @@
  <div class="bar"><b>图形属性</b><span class="space"></span><button id="hideSide" title="收起属性栏" aria-label="收起属性栏" class="iconOnly"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3z M15 4v16"/></svg><span>收起属性栏</span></button></div>
  <div class="block"><h3><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 17C9 17 7 7 14 7h8M2 11C9 11 9 19 16 19h6"/></svg>曲线<span id="lineCount"></span><span class="space"></span><button id="allLines">显示全部</button></h3><div id="lineNav" hidden><input id="lineSearch" type="search" placeholder="筛选曲线" aria-label="筛选曲线"><button id="prevLines" aria-label="上一页曲线">‹</button><small id="linePage"></small><button id="nextLines" aria-label="下一页曲线">›</button></div><div id="visibility"></div></div>
 <div id="pointBox" class="block" hidden><h3>选中的点</h3><p id="pointInfo"></p><button id="togglePoint">排除选中点</button><button id="resetPoint">还原原始值</button><input id="pointNote" placeholder="单点备注" maxlength="500"><button id="locate">在工作表中定位</button><button id="clearPoint">取消选择</button></div><div id="textPanel" class="block" hidden><h3><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7V4h16v3 M12 4v16m-4 0h8"/></svg>文字属性</h3><small id="kind">未选中</small><p id="name">点击图中的文字</p><fieldset id="fields" disabled><label class="row">字号 (px)<input id="size" type="number" min="8" max="48"></label><label class="row">颜色<input type="color" id="swatch"></label><button id="bold">B　加粗</button><button id="restore">恢复原文</button><button hidden id="removeText">删除标注</button></fieldset></div>
+ <div class="block" id="plotStyle"><button id="houseStyle" title="直接应用到当前图，可撤销">恢复论文样式</button><label><input type="checkbox" id="legendVisible">图例</label><label><input type="checkbox" id="titleVisible">标题</label></div>
  <div class="block" id="axisPanel"><h3><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 3v17h17 M4 8h3m-3 6h3m3 6v-3m6 3v-3"/></svg>坐标范围<span class="space"></span><button id="axisEdit">设置</button></h3>
  <div class="extent"><span></span><small>最小值</small><small>最大值</small>
  <b>X</b><button id="xLo"></button><button id="xHi"></button>
@@ -69,7 +70,37 @@
 <div class="row"><label>图名 <input id="newTitle" maxlength="120"></label><button id="selectAll">全选 Y</button><button id="selectNone">清空 Y</button></div>
 <div id="bindings"></div>
 <p id="mapError" role="alert"></p><div class="row"><small>空值按缺测断线。仅绘制所选数值列，原文件保存在本浏览器。</small><button class="primary" id="confirmMap">创建图件</button></div></dialog>
-<dialog id="preview"><div class="bar"><b>PPT 预览</b><small>12.8 × 8 cm</small><span class="space"></span><button id="copyAgain">复制 PPT 矢量图</button><button id="closePreview">关闭</button></div><div id="proof"></div></dialog><div id="txWarning" hidden role="alert"><span id="txMessage"></span><button id="txRetry">重试保存</button><button id="txReload">重新载入</button><button id="txDraft">导出未保存草稿</button></div><div id="storageWarning" hidden role="alert"><span id="storageMessage"></span> <button id="rescue" hidden>导出异常记录</button><button id="retryWrites">重试保存</button></div><footer><span id="status">就绪</span><span class="space"></span><span id="cursorInfo"></span><button id="transfer"></button><span id="appVersion">TwoFig 1.3</span></footer>
+<dialog id="binPlan" class="binDialog"><h3 id="binHeading"></h3><div id="binDetail"></div><p>仅移入 TwoFig 回收站，可随时恢复。原始数据、外部文件和其他拼图的引用保留。</p><p role="alert" id="binError"></p><div class="row"><button onclick="this.closest('dialog').close()">取消</button><button id="binConfirm">移入回收站</button></div></dialog>
+<dialog id="binList" class="binDialog"><div class="bar"><b>TwoFig 回收站</b><span class="space"></span><button onclick="this.closest('dialog').close()">关闭</button></div><div id="binRows"></div><p role="alert"></p></dialog>
+<dialog id="publish" aria-label="论文拼图">
+ <div class="bar"><b id="pubTitle">论文拼图</b><small id="pubDims"></small><span class="space"></span>
+ <button id="pubRefresh">刷新原图</button><button id="pubSave">保存拼图</button><button id="pubSvg">导出 SVG</button><button id="pubPrint">打印 / PDF</button><button id="pubCopy" class="primary">复制矢量图</button><button id="pubClose" aria-label="关闭排版">✕</button></div>
+ <div id="pubLayout"><div id="pubDesk"><div id="pubPage"></div></div>
+ <div id="pubSettings">
+  <div class="block" id="pubLibrary"><h3>我的拼图</h3><select id="pubList" aria-label="已存拼图"></select>
+   <input id="pubName" placeholder="拼图名称" maxlength="80" aria-label="拼图名称">
+   <div class="row"><select id="pubSource" aria-label="项目图"></select><button id="pubAdd">添加</button></div>
+   <div class="row"><button id="pubPhoto">添加照片</button><button id="pubBlank">留空位</button><button id="pubUndo">撤销</button></div>
+   <input id="pubFile" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden>
+  </div>
+  <div class="block"><h3>成图规格</h3>
+   <div id="pubGrid">
+    <label class="row">整版宽度 (mm)<input id="pubWidth" type="number" min="60" max="600"></label>
+    <label class="row">每行列数<select id="pubCols"><option value="0">自动</option><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+    <label class="row">横向间距 (mm)<input id="pubGX" type="number" min="0" max="25" step=".5"></label>
+    <label class="row">纵向间距 (mm)<input id="pubGY" type="number" min="0" max="25" step=".5"></label>
+    <label class="row">面板编号<select id="pubNumber"><option>(a)</option><option>a</option><option>A</option><option>(A)</option><option>无</option></select></label>
+   </div>
+   </div>
+  <div class="block" id="pubPanel">
+   <h3 id="pubSelected"></h3>
+   <div id="pubOps"><div class="row"><button id="pubPrev">前移</button><button id="pubNext">后移</button><button id="pubSwap">换成所选图</button></div>
+   <div class="row"><button id="pubEdit">打开原图</button><button id="pubRemove">移除面板</button></div></div>
+   </div>
+  <div class="block" id="pubMemo"><h3>拼图备注</h3><textarea id="pubNote" rows="3" maxlength="4000"></textarea></div>
+ </div></div>
+ <div id="pubStatus" role="status"></div>
+</dialog><dialog id="preview"><div class="bar"><b>PPT 预览</b><small>12.8 × 8 cm</small><span class="space"></span><button id="copyAgain">复制 PPT 矢量图</button><button id="closePreview">关闭</button></div><div id="proof"></div></dialog><div id="txWarning" hidden role="alert"><span id="txMessage"></span><button id="txRetry">重试保存</button><button id="txReload">重新载入</button><button id="txDraft">导出未保存草稿</button></div><div id="storageWarning" hidden role="alert"><span id="storageMessage"></span> <button id="rescue" hidden>导出异常记录</button><button id="retryWrites">重试保存</button></div><footer><span id="status">就绪</span><span class="space"></span><span id="cursorInfo"></span><button id="transfer"></button><span id="appVersion">TwoFig 1.3</span></footer>
 <script src="shared.js"></script>
 <script>
 const shared=openWorkspace(/*workspace*/null)
@@ -134,7 +165,7 @@ window.addEventListener('beforeunload',e=>{if(unsaved.size){e.preventDefault();e
 function validBook(b){
  return object(b)&&Array.isArray(b.folders)&&b.folders.every(v=>typeof v==='string')&&
  Array.isArray(b.figs)&&b.figs.every(f=>object(f)&&typeof f.id==='string'&&Number.isInteger(f.folder)&&typeof b.folders[f.folder]==='string')&&
- b.figs.some(f=>f.id===b.current)&&new Set(b.figs.map(f=>f.id)).size===b.figs.length
+ (b.current===null?b.figs.every(f=>f.bin):b.figs.some(f=>f.id===b.current&&!f.bin))&&new Set(b.figs.map(f=>f.id)).size===b.figs.length
 }
 function readFigure(k,base=initial,recordRows=values.length,stored=null){
  const check=v=>{
@@ -168,19 +199,19 @@ function readFigure(k,base=initial,recordRows=values.length,stored=null){
 function readPoints(k){return record(k+'.points',{},v=>object(v)&&Object.values(v).every(t=>typeof t==='string'))}
 book=record(baseKey+'.book',book,validBook)
 let key=baseKey+book.current
-const initial=[], colors=['#2864a3','#be5944']
-function label(kind,t,x,y,s=18,c='#192330',r=0,b=false){initial.push({kind,t,x,y,s,c,r,b,orig:t})}
-function path(d,c='#192330',w=1.6){let p=document.createElementNS(ns,'path');p.setAttribute('d',d);p.setAttribute('stroke',c);p.setAttribute('stroke-width',w);p.setAttribute('fill','none');$('lines').append(p)}
-path('M104 65V400H742')
+const palette=['#E88460','#60C7AC','#15A8A4','#289BC2','#477AC2','#364C86','#ABC2CF','#415F97']
+const initial=[], colors=palette.slice(0,2)
+function label(kind,t,x,y,s=35,c='#000000',r=0,b=true){initial.push({kind,t,x,y,s,c,r,b,orig:t})}
+function path(d,c='#334c5b',w=2.4){let p=document.createElementNS(ns,'path');p.setAttribute('d',d);p.setAttribute('stroke',c);p.setAttribute('stroke-width',w);p.setAttribute('fill','none');$('lines').append(p)}
+path('M136 21V381H760V21Z')
 for(let i=0;i<=5;i++){
- let x=104+i*127.6,y=400-i*67
- path('M'+x+' 400v7M104 '+y+'h-7')
- label('横轴刻度',String(i*20),x,424)
- label('纵轴刻度',(i/5).toFixed(1),72,y)
+ path('')
+ label('横轴刻度',String(i*20),136+i*124.8,404)
+ label('纵轴刻度',(i/5).toFixed(1),127,381-i*72)
 }
-label('横轴标题','Time (s)',423,457,22)
-label('纵轴标题','Response (a.u.)',30,232,22,'#192330',-90)
-label('图标题','Response over time',423,32,23,'#192330',0,true)
+label('横轴标题','Time (s)',448,447,40)
+label('纵轴标题','Response (a.u.)',48,201,40,'#000000',-90)
+label('图标题','Response over time',448,47,32)
 let values,sourceRevision=0,workRevision=0
 function replaceSource(rows){
  if(!Array.isArray(rows)||!rows.length||!rows.every(row=>Array.isArray(row)&&row.length===2&&row.every(Number.isFinite)))throw Error('数据格式无效')
@@ -188,8 +219,8 @@ function replaceSource(rows){
  sourceRevision++
 }
 replaceSource(Array.from({length:101},(_,i)=>colors.map((_,j)=>.09+.05*j+(.76-.24*j)*(1-Math.exp(-i/(24+j*7)))+.017*Math.sin(i*.25+j))))
-colors.forEach((c,j)=>{path('',c,3);$('lines').lastChild.dataset.line=j;path('M152 '+(87+j*31)+'h40',c,3);label('图例','Sample '+(j?'B':'A'),251,87+j*31,18)})
-label('自由标注','Plateau',646,89,18,colors[0])
+colors.forEach((c,j)=>{path('',c,4.7);$('lines').lastChild.dataset.line=j;path('',c,4.7);label('图例','Sample '+(j?'B':'A'),265+j*201,80,32)})
+label('自由标注','Plateau',642,225,32)
 const demoLabels=structuredClone(initial),demoRows=values
 let source=null,series=[{x:-1},{x:-1}],slots=2,legendStart=15
 const curve=j=>data[legendStart+j]
@@ -213,7 +244,7 @@ function expand(changes,base=initial){
  }
  return result
 }
-if(!book.figs.find(f=>f.id===book.current).model)data=readFigure(key)
+if(book.current!==null&&!book.figs.find(f=>f.id===book.current).model)data=readFigure(key)
 function save(){return stateStore.saveManual(delta(data))}
 // Count UTF-16 code units, including cumulative edits in undo snapshots.
 function remember(list,snapshot){
@@ -229,15 +260,18 @@ function change(before){
  if(previous!==delta(data)){editRevision++;remember(stack,previous);future=[];save()}
  paint()
 }
+function drawLabels(labels,data,series,sel,isHidden){
+ labels.replaceChildren()
+ data.forEach((a,i)=>{
+ let e=document.createElementNS(ns,'text')
+ for(let [k,v] of Object.entries({x:a.x,y:a.y,fill:a.c,'font-size':a.s,'font-weight':a.b?700:400,'text-anchor':i<12&&i%2?'end':'middle','dominant-baseline':'central',transform:'rotate('+a.r+' '+a.x+' '+a.y+')'}))e.setAttribute(k,v)
+ e.dataset.i=i;if(i>=legendStart&&i<legendStart+series.length)e.dataset.legend='1';e.textContent=a.t;if((i>=legendStart&&i<legendStart+series.length)?isHidden(i-legendStart)||data.work?.hideLegend:a.hidden||(i===14&&data.work?.hideTitle))e.setAttribute('display','none');if(sel===i)e.classList.add('selected');labels.append(e)
+ })
+}
 function paint(labelsOnly=false){
  if(labelsOnly&&source)labelsOnly=false
  if(labelsOnly&&data.work&&(data.work.axis0||data.work.axis1))labelsOnly=false
- $('labels').replaceChildren()
- data.forEach((a,i)=>{
- let e=document.createElementNS(ns,'text')
- for(let [k,v] of Object.entries({x:a.x,y:a.y,fill:a.c,'font-size':a.s,'font-weight':a.b?700:400,'text-anchor':'middle','dominant-baseline':'central',transform:'rotate('+a.r+' '+a.x+' '+a.y+')'}))e.setAttribute(k,v)
- e.dataset.i=i;e.textContent=a.t;if((i>=legendStart&&i<legendStart+series.length)?isHidden(i-legendStart):a.hidden)e.setAttribute('display','none');if(sel===i)e.classList.add('selected');$('labels').append(e)
- })
+ drawLabels($('labels'),data,series,sel,isHidden)
  let a=data[sel];$('fields').disabled=!a;$('kind').textContent=a?.kind||'未选中';$('name').textContent=a?.t||'点击图中的文字'
  if(a){$('size').value=a.s;$('swatch').value=a.c;$('bold').classList.toggle('active',a.b)}
  if(labelsOnly)return; $('removeText').hidden=!a||sel<initial.length;paintLines();$('undo').disabled=!stack.length;$('redo').disabled=!future.length
@@ -248,16 +282,104 @@ figTitle=read(key+'.title')||figTitle
 notes.value=read(key+'.note')
 function persistBook(){return storeFieldAt(baseKey+'.book',JSON.stringify(book))}
 function titleOf(f){return f.id===book.current?figTitle:read(baseKey+f.id+'.title')||'响应曲线'}
+
+// Move references only. The source and the last saved revision remain available to boards.
+function inBin(folder,b=book){return b.bin?.some(e=>e.kind==='项目'&&e.folder===folder)}
+async function commitBook(updated){
+ const k=baseKey+'.book'
+ if(!validBook(updated))throw Error('项目索引无效')
+ if(shared)await shared.select(updated,{})
+ else{
+  if(localStorage.getItem(k)!==seen.get(k))throw Error('STALE_REVISION')
+  const text=JSON.stringify(updated)
+  localStorage.setItem(k,text);seen.set(k,text)
+ }
+ book=updated
+}
+function treeActions(node,kind,id,name){
+ const box=document.createElement('div'),btn=document.createElement('button')
+ box.className='treeEntry'
+ btn.className='binAction';btn.title='删除'+kind+' · '+name;btn.setAttribute('aria-label',btn.title)
+ btn.innerHTML='<svg viewBox="0 0 24 24" class="ico"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>'
+ const show=e=>{e.preventDefault();e.stopPropagation();planRemoval(kind,id,name)}
+ node.oncontextmenu=btn.onclick=show
+ if(kind==='项目'){node.append(btn);return node}
+ box.append(node,btn);return box
+}
+function planRemoval(kind,id,name){
+ const figs=book.figs.filter(f=>!f.bin&&(kind==='项目'?f.folder===id:kind==='单图'&&f.id===id))
+ const boards=(book.boards||[]).filter(b=>!b.bin&&(kind==='项目'?(b.folder??0)===id:kind==='拼图'&&b.uid===id))
+ const refs=(book.boards||[]).filter(b=>!b.bin&&!boards.includes(b)&&b.items.some(p=>figs.some(f=>p.id===f.id)))
+ const hashes=new Set(figs.map(f=>f.model?.hash).filter(Boolean))
+ const sharedCount=[...hashes].filter(h=>book.figs.some(f=>!f.bin&&!figs.includes(f)&&f.model?.hash===h)).length
+ $('binError').textContent=''
+ $('binHeading').textContent='删除'+kind+'「'+name+'」？'
+ $('binDetail').textContent=[figs.length+' 张单图，'+boards.length+' 张拼图，'+hashes.size+' 份原始数据（共用 '+sharedCount+' 份）',
+  ...figs.map(f=>'单图　'+titleOf(f)),...boards.map(b=>'拼图　'+b.name),
+  ...refs.map(b=>'保留引用　'+b.name)].join('\n')
+ $('binConfirm').onclick=()=>applyBin(next=>{
+  const uid=crypto.randomUUID()
+  ;(next.bin??=[]).unshift({uid,kind,name,previous:book.current,folder:kind==='项目'?id:undefined,at:Date.now()})
+  for(const f of next.figs)if(figs.some(x=>x.id===f.id))f.bin=uid
+  for(const b of next.boards||[])if(boards.some(x=>x.uid===b.uid))b.bin=uid
+  if(figs.some(f=>f.id===next.current))next.current=next.figs.find(f=>!f.bin)?.id??null
+ })
+ $('binPlan').showModal()
+}
+async function applyBin(update){
+ if(busy||stateStore.writing)return
+ finish()
+ if(!await stateStore.drain()||unsaved.size||stateStore.dirty||badRecords.size){document.querySelector('dialog[open] [role=alert]').textContent='请先处理未保存的修改或异常记录';return}
+ busy=true
+ const modal=document.querySelector('dialog[open]')
+ modal.inert=true
+ try{
+  const next=structuredClone(book),prev=book.current
+  update(next)
+  await commitBook(next)
+  modal.close()
+  if(prev!==book.current)location.reload()
+  else{drawTree();notify('项目管理器已更新')}
+ }catch(e){modal.querySelector('[role=alert]').textContent=e.message==='请先恢复所属项目'?e.message:e.message==='STALE_REVISION'?'项目已在其他窗口更改，请刷新后重试。':'保存失败，原项目保留。'}
+ finally{busy=false;modal.inert=false}
+}
+function showBin(){
+ $('binList').querySelector('[role=alert]').textContent=''
+ const rows=$('binRows')
+ rows.replaceChildren()
+ if(!book.bin?.length)rows.textContent='回收站为空'
+ for(const entry of book.bin||[]){
+  const row=document.createElement('div'),text=document.createElement('span'),restore=document.createElement('button')
+  row.className='row';text.textContent=entry.kind+'　'+entry.name;text.title=new Date(entry.at).toLocaleString()
+  restore.textContent='恢复'
+  restore.onclick=()=>applyBin(next=>{
+   const ids=new Set([entry.uid])
+   for(const obj of [...next.figs,...(next.boards||[])])if(obj.bin===entry.uid){
+    const parent=next.bin.find(b=>b.kind==='项目'&&b.folder===obj.folder)
+    if(parent&&parent.uid!==entry.uid)throw Error('请先恢复所属项目')
+   }
+   next.bin=next.bin.filter(e=>!ids.has(e.uid))
+   for(const obj of [...next.figs,...(next.boards||[])])if(ids.has(obj.bin))delete obj.bin
+   if(next.current===null)next.current=next.figs.find(f=>!f.bin&&f.id===entry.previous)?.id??next.figs.find(f=>!f.bin)?.id??null
+  })
+  row.append(text,restore);rows.append(row)
+ }
+ $('binList').showModal()
+}
+$('openBin').onclick=showBin
+$('emptyImport').onclick=()=>$('importBtn').click()
+$('emptyRestore').onclick=showBin
 function drawTree(){
  const q=$('search').value.trim().toLowerCase()
  const current=book.figs.find(f=>f.id===book.current)
  $('tree').replaceChildren();$('folder').replaceChildren()
  book.folders.forEach((name,j)=>{
+   if(inBin(j))return
    $('folder').add(new Option(name,j))
    const group=document.createElement('details'),head=document.createElement('summary')
-   head.innerHTML='<svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h8l2 3h10v12H2z"/></svg>';head.append(document.createTextNode(name));group.open=true;group.append(head)
+   head.innerHTML='<svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h8l2 3h10v12H2z"/></svg>';head.append(document.createTextNode(name));group.open=true;group.append(treeActions(head,'项目',j,name))
    book.figs.forEach(f=>{
-     if(f.folder!==j)return
+     if(f.bin||f.folder!==j)return
      const title=titleOf(f)
      if(q&&!(title+' '+read(baseKey+f.id+'.note')+' '+name).toLowerCase().includes(q))return
      const node=document.createElement('button')
@@ -266,8 +388,15 @@ function drawTree(){
      node.onclick=()=>{if(f!==current)switchFig(f)}
      node.ondblclick=()=>{if(!missingSource&&book.current===f.id)rename()}
      node.draggable=true;node.ondragstart=e=>e.dataTransfer.setData('application/x-twofig',JSON.stringify(f.id))
-     group.append(node)
+     group.append(treeActions(node,'单图',f.id,title))
    })
+   for(const b of book.boards||[]){
+    if(b.bin||(b.folder??0)!==j||q&&!(b.name+' '+b.note).toLowerCase().includes(q))continue
+    const node=document.createElement('button')
+    node.className='tree';node.textContent='▦　'+b.name;node.title='拼图 · '+b.name
+    node.onclick=()=>$('boardBtn').onclick(b.uid)
+    group.append(treeActions(node,'拼图',b.uid,b.name))
+   }
    group.ondragover=e=>e.preventDefault()
    group.ondrop=e=>{
      e.preventDefault()
@@ -276,10 +405,11 @@ function drawTree(){
    }
    $('tree').append(group)
  })
- $('folder').value=current.folder
+ if(current)$('folder').value=current.folder
+ $('openBin').title='回收站 · '+(book.bin?.length||0)+' 项'
 }
 async function switchFig(f,prepared=null,boot=false){
- if(busy||stateStore.writing)return false
+ if(busy||stateStore.writing||f.bin)return false
  busy=true;document.body.classList.add('loading')
  try{
   finish();if(!await stateStore.drain())return false
@@ -300,7 +430,7 @@ async function activate(f,plan,boot){
  if([next,next+'.title',next+'.note'].some(k=>badRecords.has(k))){notify('图件记录异常，未打开该图。原记录已保护');return false}
  const recordState=await stateStore.load(next,read(next)||'{}',f.model)
  const nextData=readFigure(next,plan.labels,count,recordState.delta)
- const updated={...book,current:f.id,figs:book.figs.some(v=>v.id===f.id)?book.figs:[...book.figs,f]}
+ const updated={...book,folders:f.folder===book.folders.length?[...book.folders,'未归档']:book.folders,current:f.id,figs:book.figs.some(v=>v.id===f.id)?book.figs:[...book.figs,f]}
  if(!boot&&shared)await shared.select(updated,recordState)
  if(!boot&&!shared&&!storeFieldAt(baseKey+'.book',JSON.stringify(updated))){
   unsaved.delete(baseKey+'.book');reportStorage()
@@ -351,7 +481,7 @@ $('duplicate').onclick=()=>createFig(true)
 $('folder').onchange=()=>{book.figs.find(f=>f.id===book.current).folder=+$('folder').value;persistBook();drawTree()}
 $('newFolder').onclick=()=>{
  const name=prompt('新文件夹名称')?.trim()
- if(!name||book.folders.includes(name))return
+ if(!name||book.folders.some((n,i)=>n===name&&!inBin(i)))return
  book.folders.push(name);persistBook();drawTree()
 }
 $('search').oninput=drawTree
@@ -405,14 +535,8 @@ function paintLines(){
  for(const [i,id] of ['xLo','xHi','yLo','yHi'].entries()){
   const v=axis(i>>1)[i%2];$(id).textContent=fmt(v);$(id).title=String(v)
  }
- const paths=$('lines').querySelectorAll('[data-line]')
- for(let j=0;j<series.length;j++){
-   const a=curve(j),line=paths[j]
-   for(const p of [line,line.nextElementSibling]){
-     p.setAttribute('stroke',a.lineColor||colors[j])
-     if(isHidden(j))p.setAttribute('display','none');else p.removeAttribute('display')
-   }
- }
+ $('legendVisible').checked=!data.work?.hideLegend
+ $('titleVisible').checked=!data.work?.hideTitle
  listCurves()
 }
 let linePage=0,lastSolo=null,lineKey
@@ -517,7 +641,7 @@ for(const node of [ed,grip]){
 function scale(){return $('paper').getBoundingClientRect().width/800}
 function place(){
  let a=data[sel],k=scale();if(ed.hidden||!a)return
- Object.assign(ed.style,{left:a.x*k+'px',top:a.y*k+'px',font:(a.b?'bold ':'')+a.s*k+'px Arial,Microsoft YaHei,sans-serif',color:a.c,transform:'translate(-50%,-50%) rotate('+a.r+'deg)',textAlign:'center'})
+ Object.assign(ed.style,{left:(a.x*k-(sel<12&&sel%2?$('labels').children[sel].getComputedTextLength()/2:0))+'px',top:(a.y+10)*k+'px',font:(a.b?'bold ':'')+a.s*k+'px Arial,Microsoft YaHei,sans-serif',color:a.c,transform:'translate(-50%,-50%) rotate('+a.r+'deg)',textAlign:'center'})
  ed.style.width='1px';ed.style.width=Math.max(42,ed.scrollWidth+10)+'px'
  const box=ed.getBoundingClientRect(),paper=$('paper').getBoundingClientRect()
  grip.hidden=false
@@ -534,7 +658,7 @@ function positionPaper(){
 }
 function resize(){
  $('zoomReset').textContent=Math.round(zoom*100)+'%'
- paper.style.width=Math.max(150,Math.min(stage.clientWidth-44,(stage.clientHeight-32)*800/480))*zoom+'px'
+ paper.style.width=Math.max(150,Math.min(stage.clientWidth-44,(stage.clientHeight-32)*800/500))*zoom+'px'
  positionPaper();place()
 }
 function zoomAt(factor,x=0,y=0){
@@ -604,7 +728,7 @@ $('chart').onpointermove=e=>{
 }
 $('chart').onpointerup=e=>{if(!drag)return;let d=drag;drag=null;if(d.moved)change(d.before);else edit()}
 $('chart').onpointercancel=()=>{if(drag){data=drag.before;drag=null;paint()}}
-$('add').onclick=()=>{sel=data.push({kind:'自由标注',t:'新文字',orig:'新文字',x:400,y:220,s:20,c:'#192330',b:false,r:0})-1;pending=true;edit()}
+$('add').onclick=()=>{sel=data.push({kind:'自由标注',t:'新文字',orig:'新文字',x:400,y:220,s:32,c:'#000000',b:true,r:0})-1;pending=true;edit()}
 function update(obj){if(!data[sel])return;let before=structuredClone(data);Object.assign(data[sel],obj);change(before)}
 $('size').onchange=e=>update({s:Math.max(8,Math.min(48,+e.target.value))})
 $('swatch').onchange=e=>update({c:e.target.value})
@@ -612,7 +736,7 @@ $('bold').onclick=()=>update({b:!data[sel].b})
 $('restore').onclick=()=>update({t:data[sel].orig})
 function historyStep(from,to){if(!from.length)return;closePanel();workRevision++;remember(to,delta(data));data=expand(JSON.parse(from.pop()));sel=-1;save();paint()}
 $('undo').onclick=()=>historyStep(stack,future);$('redo').onclick=()=>historyStep(future,stack)
-document.onkeydown=e=>{if($('help').open||$('jsonDialog')?.open||stateStore.writing||busy||$('preview').open||$('mapping').open||missingSource)return;if(e.key==='Escape'&&yDrag){cancelMove();return}if(e.target.matches('input,textarea,select'))return;if(e.key==='Escape'){if(soloIndex!==null)singleLine(soloIndex);clearPoint();closePanel();setMode(false)};if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}}
+document.onkeydown=e=>{if($('binPlan').open||$('binList').open||$('publish').open||$('help').open||$('jsonDialog')?.open||stateStore.writing||busy||$('preview').open||$('mapping').open||missingSource)return;if(e.key==='Escape'&&yDrag){cancelMove();return}if(e.target.matches('input,textarea,select'))return;if(e.key==='Escape'){if(soloIndex!==null)singleLine(soloIndex);clearPoint();closePanel();setMode(false)};if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}}
 $('plus').onclick=()=>{zoomAt(1.2)}
 $('minus').onclick=()=>{zoomAt(1/1.2)}
 $('fit').onclick=()=>{panX=panY=0;zoom=1;resize()}
@@ -638,28 +762,26 @@ $('removeText').onclick=()=>{
  const before=structuredClone(data);data.splice(sel,1);sel=-1;change(before)
 }
 loadPoints()
-function pptVector(){
- const svg=$('chart').cloneNode(true);if(values.length>2000)fullVector(svg)
- svg.querySelector('#tools')?.remove();svg.setAttribute('width','12.8cm')
- svg.setAttribute('height','8cm')
- svg.setAttribute('viewBox','0 -10 800 500')
- svg.querySelector('rect').setAttribute('y','-10')
- svg.querySelector('rect').setAttribute('height','500')
+function cleanVector(original,forBoard=false){
+ const svg=original.cloneNode(true)
+ svg.querySelector('#tools')?.remove()
+ svg.setAttribute('width','12.8cm');svg.setAttribute('height','8cm')
+ const labels=original.querySelector('#labels')
  svg.querySelectorAll('text').forEach((el,i)=>{
-   el.removeAttribute('class')
-   el.removeAttribute('style')
-   el.removeAttribute('data-i')
-   // PowerPoint may ignore dominant-baseline. Use the browser's measured baseline.
-   const source=$('labels').children[i];if(source.hasAttribute('display'))return
-   const top=source.getBBox().y
-   source.removeAttribute('dominant-baseline')
-   try{el.setAttribute('y',Number(el.getAttribute('y'))+top-source.getBBox().y)}
-   finally{source.setAttribute('dominant-baseline','central')}
-   el.removeAttribute('dominant-baseline')
+  el.removeAttribute('class');el.removeAttribute('style')
+  const source=labels.children[i]
+  if(source.hasAttribute('display'))return
+  const top=source.getBBox().y
+  source.removeAttribute('dominant-baseline')
+  try{el.setAttribute('y',Number(el.getAttribute('y'))+top-source.getBBox().y)}
+  finally{source.setAttribute('dominant-baseline','central')}
+  el.removeAttribute('dominant-baseline')
  })
  svg.querySelectorAll('[display="none"]').forEach(el=>el.remove())
- return new XMLSerializer().serializeToString(svg)
+ if(!forBoard)svg.querySelectorAll('*').forEach(el=>{for(const attr of [...el.attributes])if(attr.name.startsWith('data-'))el.removeAttribute(attr.name)})
+ return svg
 }
+function pptVector(){return new XMLSerializer().serializeToString(cleanVector($('chart')))}
 $('copyPpt').onclick=async()=>{
  finish()
  const btn=$('copyPpt'),note=$('status')

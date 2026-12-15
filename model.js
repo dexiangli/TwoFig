@@ -1,6 +1,6 @@
 // TwoFig 1.2 — immutable source bytes, stable column references and per-figure views.
 let missingSource=false,busy=false,draft=null,dbPromise
-const mapping=$('mapping'), palette=['#2864a3','#be5944','#17806f','#875aaa','#bb8017','#3e879c','#a54877','#4b6941']
+const mapping=$('mapping')
 function database(){
  if(!dbPromise)dbPromise=new Promise((resolve,reject)=>{
   const req=indexedDB.open('TwoFig.sources',1)
@@ -136,6 +136,26 @@ function limits(lo,hi){
  const a=Math.floor((lo-p)/step),b=Math.ceil((hi+p)/step)
  return [a*step,b*step,Math.min(10,Math.max(1,b-a))]
 }
+function layoutLegend(items,count){
+ const ctx=document.createElement('canvas').getContext('2d')
+ let size=32,rows
+ do{
+  ctx.font='bold '+size+'px Arial,Microsoft YaHei,sans-serif'
+  rows=[{width:0,entries:[]}]
+  for(let i=0;i<count;i++){
+   const a=items[15+i],w=ctx.measureText(a.t).width
+   let row=rows.at(-1)
+   if(row.width&&row.width+w+55>616){row={width:0,entries:[]};rows.push(row)}
+   row.entries.push([a,w]);row.width+=w+55
+  }
+  if(rows.length*size*1.2<=118&&rows.every(r=>r.width<=616)||size<=12)break
+  size-=2
+ }while(true)
+ rows.forEach((row,k)=>{
+  let x=448-row.width/2+11
+  for(const [a,w] of row.entries){a.s=size;a.x=x+33+w/2;a.y=85+k*size*1.2;x+=w+55}
+ })
+}
 function planFor(model,table){
  if(model.schema!==2||!model.bindings?.length)throw Error('数据版本或曲线配置无效')
  const fields=new Map(table.fields.map(f=>[f.id,f]))
@@ -166,7 +186,7 @@ function planFor(model,table){
   }
   if(!count)throw Error(y.name+' 无有效的 X/Y 数据对')
   const t=names.filter(n=>n===y.name).length>1?y.name+' ['+(+y.id.slice(1)+1)+']':y.name
-  labels.push({...demoLabels[15],t,orig:t,x:251+Math.floor(j/12)*185,y:87+j%12*stride,s:16,seriesId:s.id,dots:count===1})
+  labels.push({...demoLabels[15],t,orig:t,x:251+Math.floor(j/12)*185,y:87+j%12*stride,s:32,seriesId:s.id,dots:count===1})
  })
  if(units.size>1||xUnits.size>1)throw Error('所选列的单位不一致，请分图绘制。不会自动换算单位。')
  function title(i,t){labels[i].orig=labels[i].t=t}
@@ -174,22 +194,7 @@ function planFor(model,table){
  title(13,links.length===1?columns[1].name:'Y'+(columns[1].unit?' ('+columns[1].unit+')':''))
  title(14,model.title)
  const ranges=low.map((l,i)=>limits(l,high[i]))
- // Prefer an unoccupied corner, without changing the plotted data.
- if(links.length<=10){
-  const candidates=[[251,87],[630,87],[251,376-(links.length-1)*stride],[630,376-(links.length-1)*stride]]
-  const costs=[0,0,0,0]
-  for(const s of links){
-   const x=columns[s.x+1].data,y=columns[s.y+1].data
-   for(let i=0;i<x.length;i+=Math.max(1,Math.floor(x.length/1000))){
-    if(x[i]==null||y[i]==null)continue
-    const px=104+638*(x[i]-ranges[0][0])/(ranges[0][1]-ranges[0][0])
-    const py=400-335*(y[i]-ranges[1][0])/(ranges[1][1]-ranges[1][0])
-    candidates.forEach(([cx,cy],k)=>{if(px>=cx-115&&px<=cx+95&&py>=cy-18&&py<=cy+(links.length-1)*stride+18)costs[k]++})
-   }
-  }
-  const [cx,cy]=candidates[costs.indexOf(Math.min(...costs))]
-  links.forEach((s,j)=>{labels[15+j].x=cx;labels[15+j].y=cy+j*stride})
- }
+ layoutLegend(labels,links.length)
  return {source:src,labels,links,ranges}
 }
 async function prepareFigure(f){
@@ -199,6 +204,7 @@ async function prepareFigure(f){
  if(!bytes||await digest(bytes)!==m.hash)throw Error('原始文件缺失或校验失败，未覆盖图件')
  return planFor(m,parseTable(bytes,m.options))
 }
+function defaultColor(j){return palette[j]||'#'+((0x245083+j*0x754291)&0xffffff).toString(16).padStart(6,'0')}
 function installPlan(plan,f){
  source=plan.source;series=plan.links;slots=source?source.columns.length-1:series.length
  values=source?{length:source.columns[0].data.length}:demoRows
@@ -209,7 +215,7 @@ function installPlan(plan,f){
  while(lines.children.length>7)lines.lastChild.remove()
  colors.length=0
  series.forEach((s,j)=>{
-  const c=palette[j]||'#'+((0x245083+j*0x754291)&0xffffff).toString(16).padStart(6,'0')
+  const c=defaultColor(j)
   colors.push(c);path('',c,3);lines.lastChild.dataset.line=j;path('',c,3)
  })
  const headers=source?source.columns.map(c=>c.name):['Time (s)','A (a.u.)','B (a.u.)']
@@ -235,7 +241,7 @@ $('confirmMap').onclick=async()=>{
   const model={schema:2,hash:await digest(d.bytes),name:d.name,title,options:d.table.options,bindings,created:new Date().toISOString()}
   const plan=planFor(model,d.table)
   await bytesFor(model.hash,d.bytes)
-  const f={id:'.'+crypto.randomUUID(),folder:+$('folder').value,model}
+  const f={id:'.'+crypto.randomUUID(),folder:$('folder').value===''?book.folders.length:+$('folder').value,model}
   if(!await publishNew(f,{'.title':title},plan))throw Error('创建失败，原图已保留')
   $('search').value='';drawTree();mapping.close()
  }catch(e){$('mapError').textContent=e.message}
@@ -245,6 +251,10 @@ async function startWorkspace(){
  if(badRecords.has(baseKey+'.book')){
   lockMissing(true,false);$('tree').replaceChildren();$('library').inert=true;$('importBtn').disabled=true
   $('status').textContent='项目索引异常，暂停加载。请导出异常记录后修复。';return
+ }
+ if(book.current===null){
+  lockMissing(true,false);drawTree();$('emptyState').hidden=false;$('sourceInfo').textContent='尚未选择原图'
+  $('status').textContent='请选择导入数据或恢复图件';document.querySelector('main').classList.remove('wide');return
  }
  const f=book.figs.find(f=>f.id===book.current)
  if(badRecords.has(key)){lockMissing(true,false);notify('图件记录异常，已保留原记录。可切换其他图。');return}
@@ -260,6 +270,7 @@ async function startWorkspace(){
 
 function lockMissing(on,allowRestore=true){
  missingSource=on
+ $('emptyState').hidden=true
  $('recover').hidden=!on||!allowRestore
  for(const el of document.querySelectorAll('main section,main aside:last-child')){el.inert=on;el.style.visibility=on?'hidden':''}
  for(const id of ['copyPpt','previewBtn','duplicate','createFig','folder','goTable'])$(id).disabled=on

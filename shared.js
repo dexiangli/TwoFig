@@ -78,6 +78,12 @@ async function legacyBundle(){
    hashes.add(h);files.push([h,bytes.byteLength]);parts.push(bytes)
   }
  }
+ for(const b of book.boards||[])for(const {photo:h} of b.items){
+  if(!h||hashes.has(h))continue
+  const bytes=await bytesFor(h)
+  if(!bytes||await digest(bytes)!==h)throw Error('拼图照片缺失')
+  hashes.add(h);files.push([h,bytes.byteLength]);parts.push(bytes)
+ }
  if(badRecords.size)throw Error('请先修复异常记录')
  const header=new Blob([JSON.stringify({format:'TwoFig-1',book,records,files})])
  return new Blob([String(header.size).padStart(12,'0'),header,...parts])
@@ -99,6 +105,7 @@ async function importBundle(file){
   hashes.add(hash);offset+=size
  }
  if(offset!==file.size)throw Error('文件长度不符')
+ const ids=new Map()
  for(const [i,f] of old.figs.entries()){
   const {state,fields}=records[i]
   if(!/^(\.[a-zA-Z0-9_-]+)?$/.test(f.id)||state.key!==baseKey+f.id||state.binding!==JSON.stringify(f.model??null)||f.model&&!hashes.has(f.model.hash))throw Error('图件来源或版本异常')
@@ -107,10 +114,25 @@ async function importBundle(file){
   if(fields[2])JSON.parse(fields[2])
   const id=f.id||'.'+crypto.randomUUID(),k=baseKey+id
   if(updated.figs.some(x=>x.id===id))throw Error('图件已存在，取消本次合并')
+  ids.set(f.id,id)
   updated.figs.push({...f,id,folder:start+f.folder})
   if(f.id===old.current)updated.current=id
   initial.push({...state,key:k})
   for(const [j,s] of ['.title','.note','.points'].entries())if(fields[j])changes.push([k+s,null,fields[j]])
+ }
+ for(const b of old.boards||[]){
+  for(const p of b.items){
+   if(p.photo&&!hashes.has(p.photo)||p.id!=null&&!ids.has(p.id))throw Error('拼图来源缺失')
+   if(p.id!=null)p.id=ids.get(p.id)
+  }
+  b.folder=start+(b.folder??0)
+  b.uid=crypto.randomUUID()
+  ;(updated.boards??=[]).push(b);updated.lastBoard=b.uid
+ }
+ for(const entry of old.bin||[]){
+  if(entry.kind==='项目')entry.folder+=start
+  if(ids.has(entry.previous))entry.previous=ids.get(entry.previous)
+  ;(updated.bin??=[]).push(entry)
  }
  const k=baseKey+'.book'
  changes.push([k,shared.getItem(k),JSON.stringify(updated)])

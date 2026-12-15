@@ -69,7 +69,7 @@ function describe(req){
  const isCols=what==='columns',total=isCols?slots+1:series.length
  Object.assign(base,{title:short(figTitle),rows:values.length,curves:series.length,totalColumns:slots+1,sharedY:true,axis:{x:axis(0).slice(),y:axis(1).slice()},list:what,methods:['describe','query','batch.preview','batch.apply']})
  return page(req,what,total,i=>{
-  if(!isCols)return {id:sid(i),order:i,label:short(curve(i).t),x:column(series[i].x),y:column(i),hidden:isHidden(i),color:curve(i).lineColor||colors[i],widthPx:curve(i).width||3}
+  if(!isCols)return {id:sid(i),order:i,label:short(curve(i).t),x:column(series[i].x),y:column(i),hidden:isHidden(i),color:curve(i).lineColor||colors[i],widthPx:curve(i).width||4.7}
   const c=source?.columns[i]
   return {id:column(i-1),name:short(c?.name??['Time (s)','A (a.u.)','B (a.u.)'][i]),unit:short(c?.unit??(i?'a.u.':'s')),raw:{n:c?.n??values.length,missing:c?.missing??0}}
  },12,base)
@@ -108,7 +108,7 @@ function query(req){
 }
 function preview(req){
  if(!['preview','apply'].includes(req.mode))return fail('BAD_MODE')
- if(!ed.hidden||$('preview').open||bodyRows.querySelector('input')||!caption.hidden||!pop.hidden||drag||yDrag||rectDrag||moving||mapping.open)return fail('EDIT_IN_PROGRESS')
+ if(!ed.hidden||$('preview').open||bodyRows.querySelector('input')||!caption.hidden||!pop.hidden||drag||yDrag||rectDrag||moving||mapping.open||$('binList').open||$('binPlan').open||$('publish').open)return fail('EDIT_IN_PROGRESS')
  if(!Array.isArray(req.ops)||!req.ops.length||req.ops.length>32)return fail('BAD_BATCH')
  const warnings=new Set(),targets=new Set()
  const allowed=(o,fields)=>Object.keys(o).every(k=>fields.includes(k))
@@ -193,7 +193,7 @@ async function apply(input){
  if(input.figure!==figure())return fail('WRONG_FIGURE')
  if(typeof input.requestId!=='string'||!/^[a-zA-Z0-9._:-]{1,96}$/.test(input.requestId))return fail('BAD_REQUEST_ID')
  if(typeof input.ifRev!=='string'||bytes(input)>16384||!Object.keys(input).every(k=>['mode','figure','ifRev','requestId','ops'].includes(k)))return fail('BAD_REQUEST')
- if(!ed.hidden||bodyRows.querySelector('input')||!caption.hidden||!pop.hidden||drag||yDrag||rectDrag||moving||mapping.open)return fail('EDIT_IN_PROGRESS')
+ if(!ed.hidden||bodyRows.querySelector('input')||!caption.hidden||!pop.hidden||drag||yDrag||rectDrag||moving||mapping.open||$('binList').open||$('binPlan').open||$('publish').open)return fail('EDIT_IN_PROGRESS')
  const req=structuredClone(input),hash=await digest(encoder.encode(JSON.stringify(canonical(req))))
  if(req.figure!==figure()||unsaved.size||badRecords.has(key))return fail('NOT_READY')
  return stateStore.apply(req,hash,()=>candidate(req))
